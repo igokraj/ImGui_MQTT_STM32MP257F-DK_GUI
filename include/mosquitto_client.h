@@ -92,7 +92,7 @@ private:
     // Subscribe
     std::vector<std::string> sub_topics;
     std::string sub_status;
-    char sub_input[128];
+    char sub_input[128] = "";
     bool retain = false;
     int qos_sub = 0;
 

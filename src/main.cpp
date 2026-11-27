@@ -174,12 +174,15 @@ int main(int, char **)
 
         // ********************** USER CODE START **********************
 
+        // Size of the app window
+        const float W = io.DisplaySize.x;
+        const float H = io.DisplaySize.y;
+
         // ********************** 1) COLOUR - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(350, 0), ImVec2(600, 600));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(360, 30), ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.110f, H * 0.015f), ImGuiCond_Always);
+        // Auto-resize ignores the title, so make the window at least as wide as its title
+        ImGui::SetNextWindowSizeConstraints(ImVec2(ImGui::CalcTextSize("Choose your colour!").x + ImGui::GetFontSize() * 3, 0), ImVec2(FLT_MAX, FLT_MAX));
         ImGui::Begin("Choose your colour!", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
         ImGui::ColorEdit3("Click here", (float *)&clear_color, ImGuiColorEditFlags_NoInputs); // Edit 3 floats representing a color
         ImGui::End();
@@ -190,7 +193,7 @@ int main(int, char **)
 
         // ImGui::SetNextWindowSize(ImVec2(600, 600));
         // // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(30, 820), ImGuiCond_Once);
+        // ImGui::SetNextWindowPos(ImVec2(30, 820), ImGuiCond_Once);
         // ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
         // ImGui::Begin("Calculator app", NULL, ImGuiWindowFlags_NoResize);
         // calc.draw();
@@ -200,10 +203,9 @@ int main(int, char **)
 
         // ********************** 3) TIME - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(300, 0), ImVec2(600, 600));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(30, 30), ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
+        // Auto-resize ignores the title, so make the window at least as wide as its title
+        ImGui::SetNextWindowSizeConstraints(ImVec2(ImGui::CalcTextSize("Time/date/day").x + ImGui::GetFontSize() * 3, 0), ImVec2(FLT_MAX, FLT_MAX));
         ImGui::Begin("Time/date/day", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
         clk.draw();
         ImGui::End();
@@ -212,8 +214,7 @@ int main(int, char **)
 
         // ********************** 4) MQTT - START **********************
 
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(825, 30), ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.015f), ImGuiCond_Always);
         ImGui::Begin("MQTT", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
         mqtt.draw();
         ImGui::End();
@@ -222,12 +223,9 @@ int main(int, char **)
 
         // ********************** 5) LOGS RECEIVED - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(765, 0), ImVec2(765, FLT_MAX));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(30, 1095), ImGuiCond_Once);
-        ImGui::SetNextWindowCollapsed(false, ImGuiCond_Once);
-        ImGui::Begin("LOGS RECEIVED", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.553f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.432f), ImGuiCond_Always);
+        ImGui::Begin("LOGS RECEIVED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_received();
         ImGui::End();
 
@@ -235,12 +233,9 @@ int main(int, char **)
 
         // ********************** 6) LOGS PUBLISHED - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(860, 0), ImVec2(860, FLT_MAX));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(825, 1095), ImGuiCond_Once);
-        ImGui::SetNextWindowCollapsed(false, ImGuiCond_Once);
-        ImGui::Begin("LOGS PUBLISHED", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.553f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.432f), ImGuiCond_Always);
+        ImGui::Begin("LOGS PUBLISHED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_published();
         ImGui::End();
 
@@ -248,12 +243,8 @@ int main(int, char **)
 
         // ********************** 7) SUBSCRIBED TOPICS - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(600, 0), ImVec2(FLT_MAX, FLT_MAX));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(30, 500), ImGuiCond_Once);
-        ImGui::SetNextWindowSize(ImVec2(765, 570), ImGuiCond_Once);
-        ImGui::SetNextWindowCollapsed(false, ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.253f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.288f), ImGuiCond_Always);
         ImGui::Begin("SUBSCRIBED TOPICS", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_subscriptions();
         ImGui::End();
@@ -262,12 +253,8 @@ int main(int, char **)
 
         // ********************** 8) TEMPERATURE PLOT - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(400, 250), ImVec2(FLT_MAX, FLT_MAX));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(1715, 30), ImGuiCond_Once);
-        ImGui::SetNextWindowSize(ImVec2(1520, 620), ImGuiCond_Once);
-        ImGui::SetNextWindowCollapsed(false, ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
         ImGui::Begin("Temperature", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_temp();
         ImGui::End();
@@ -276,12 +263,8 @@ int main(int, char **)
 
         // ********************** 9) PRESSURE PLOT - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(400, 250), ImVec2(FLT_MAX, FLT_MAX));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(1715, 680), ImGuiCond_Once);
-        ImGui::SetNextWindowSize(ImVec2(1520, 620), ImGuiCond_Once);
-        ImGui::SetNextWindowCollapsed(false, ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
         ImGui::Begin("Pressure", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_press();
         ImGui::End();
@@ -290,12 +273,8 @@ int main(int, char **)
 
         // ********************** 10) HUMIDITY PLOT - START **********************
 
-        // First ImVec2 is for the min. size and the second one is for the max size
-        ImGui::SetNextWindowSizeConstraints(ImVec2(400, 250), ImVec2(FLT_MAX, FLT_MAX));
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(1715, 1330), ImGuiCond_Once);
-        ImGui::SetNextWindowSize(ImVec2(1520, 620), ImGuiCond_Once);
-        ImGui::SetNextWindowCollapsed(false, ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.672f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
         ImGui::Begin("Humidity", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_hum();
         ImGui::End();
@@ -304,9 +283,7 @@ int main(int, char **)
 
         // ********************** 11) DEEP SLEEP - START **********************
 
-        // Set the position of the window at the start of the app
-        ImGui::SetNextWindowPos(ImVec2(825, 820), ImGuiCond_Once);
-        ImGui::SetNextWindowCollapsed(false, ImGuiCond_Once);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.414f), ImGuiCond_Always);
         // Window size fits its content
         ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
         mqtt.draw_deepsleep_intevral();

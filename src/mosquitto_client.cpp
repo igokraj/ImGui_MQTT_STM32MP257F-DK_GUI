@@ -275,7 +275,7 @@ void MQTTClient::draw_history_received()
     {
         history_rec.clear();
     }
-    ImGui::BeginChild("Received messages", ImVec2(0, 740), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("Received messages", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
 
     for (const auto &m : history_rec)
     {
@@ -296,7 +296,7 @@ void MQTTClient::draw_history_published()
     {
         history_pub.clear();
     }
-    ImGui::BeginChild("Published messages", ImVec2(0, 740), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
+    ImGui::BeginChild("Published messages", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
 
     for (const auto &m : history_pub)
     {
