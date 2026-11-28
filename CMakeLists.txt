@@ -24,6 +24,7 @@ add_executable(app
     # src/calculator.cpp
     src/clock.cpp
     src/mosquitto_client.cpp
+    src/poweroff.cpp
 )
 target_include_directories(app PRIVATE 
 
@@ -46,4 +47,16 @@ else()
     find_package(OpenGL REQUIRED)
     target_link_libraries(app PRIVATE glfw OpenGL::GL)
 
+endif()
+
+# Testing features for poweroff.cpp
+target_compile_definitions(app PRIVATE
+	# TARGET_BOARD
+)
+
+# GUI uses a "poweroff" command printed by pressing a button, so this
+# a safeguard for testing the system on PC 
+option(TARGET_BOARD "Build for STM32MP257F-DK" OFF)
+if(TARGET_BOARD)
+  target_compile_definitions(stm32-gui PRIVATE TARGET_BOARD)
 endif()
