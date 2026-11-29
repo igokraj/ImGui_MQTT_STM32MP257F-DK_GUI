@@ -70,9 +70,14 @@ private:
     std::string last_topic;
     std::string last_message;
 
+    // Status diode
+    bool msg_delivered = false;
+    std::chrono::steady_clock::time_point last_msg_time;
+    std::chrono::steady_clock::time_point blink_ms;
+
     // Topics list
     int topic_current = 0;
-
+    
     // Logs
     std::deque<Message_received> history_rec;
     std::deque<Message_published> history_pub;
@@ -80,7 +85,7 @@ private:
     // Plot temp
     PlotData temp_data;
 
-    // Plot preass
+    // Plot pressure
     PlotData press_data;
 
     // Plot humidity

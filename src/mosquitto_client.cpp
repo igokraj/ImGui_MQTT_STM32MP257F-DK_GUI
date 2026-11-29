@@ -108,9 +108,14 @@ void MQTTClient::on_disconnect(struct mosquitto *mosq, void *obj, int reason_cod
 /* Callback called when the client receives a message. */
 void MQTTClient::on_message(struct mosquitto *mosq, void *obj, const struct mosquitto_message *msg)
 {
+
     MQTTClient *self = static_cast<MQTTClient *>(obj);
     self->last_topic = msg->topic;
     self->last_message.assign((const char *)msg->payload, msg->payloadlen);
+
+    // Notification for the status diode
+    self->msg_delivered = true;
+    self->last_msg_time = std::chrono::steady_clock::now();
 
     // Make a message for the logs
     std::time_t now = std::time(nullptr);
@@ -159,12 +164,12 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Subscription");
 
-    const char* topics[] = { "home/temprature", "home/preassure", "home/humidity"};
-            if (ImGui::Combo("combo", &topic_current, topics, IM_COUNTOF(topics)))
-            {
-                snprintf(sub_input, sizeof(sub_input), "%s", topics[topic_current]);
-            }
-            
+    const char *topics[] = {"", "home/temperature", "home/preassure", "home/humidity"};
+    if (ImGui::Combo("Available topics", &topic_current, topics, IM_COUNTOF(topics)))
+    {
+        snprintf(sub_input, sizeof(sub_input), "%s", topics[topic_current]);
+    }
+
     ImGui::Text("You can also type your topic below");
     ImGui::InputText("Topic##sub", sub_input, sizeof(sub_input));
 
@@ -222,6 +227,34 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Received messages");
 
+    ImGui::Text("Status");
+
+    // Draw a status diode which blinks once a message is delivered
+    ImVec2 min = ImGui::GetItemRectMin();
+    ImVec2 max = ImGui::GetItemRectMax();
+    float radius = 15.0f;
+    float padding = 10.0f;
+    ImVec2 center = ImVec2(max.x + padding + radius, (min.y + max.y) * 0.5f);
+
+    if (connected)
+    {
+        ImGui::GetWindowDrawList()->AddCircle(center, radius, IM_COL32(0, 255, 0, 255)); // green
+        if (msg_delivered)
+        {
+            // Light the diode for 100 ms for every message delivered
+            auto now = std::chrono::steady_clock::now();
+            ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, IM_COL32(0, 255, 0, 255));
+            if (now - last_msg_time >= std::chrono::milliseconds(100))
+            {
+                msg_delivered = false;
+            }
+        }
+    }
+    else
+    {
+        ImGui::GetWindowDrawList()->AddCircle(center, radius, IM_COL32(255, 0, 0, 255)); // red
+    }
+
     ImGui::Text("Topic: %s", last_topic.c_str());
     ImGui::Text("Message: %s", last_message.c_str());
 
@@ -272,7 +305,6 @@ void MQTTClient::draw()
         ImGui::TextUnformatted(pub_status.c_str());
     }
 }
-
 
 // LOG WINDOW RECEIVED
 void MQTTClient::draw_history_received()
@@ -421,4 +453,3 @@ void MQTTClient::draw_deepsleep_intevral()
         publish("home/time", json, qos_interval, interval_retain);
     }
 }
-

@@ -214,7 +214,9 @@ int main(int, char **)
         // ********************** 4) MQTT - START **********************
         
         ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.015f), ImGuiCond_Always);
-        ImGui::Begin("MQTT", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
+        // Fixed size: if the content doesn't fit, a scrollbar appears instead of covering Deep Sleep
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.445f), ImGuiCond_Always);
+        ImGui::Begin("MQTT", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw();
         ImGui::End();
         
@@ -222,8 +224,8 @@ int main(int, char **)
         
         // ********************** 5) LOGS RECEIVED - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.553f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.432f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.612f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.373f), ImGuiCond_Always);
         ImGui::Begin("LOGS RECEIVED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_received();
         ImGui::End();
@@ -232,8 +234,8 @@ int main(int, char **)
         
         // ********************** 6) LOGS PUBLISHED - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.553f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.432f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.612f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.373f), ImGuiCond_Always);
         ImGui::Begin("LOGS PUBLISHED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_published();
         ImGui::End();
@@ -243,7 +245,7 @@ int main(int, char **)
         // ********************** 7) SUBSCRIBED TOPICS - START **********************
         
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.253f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.288f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.347f), ImGuiCond_Always);
         ImGui::Begin("SUBSCRIBED TOPICS", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_subscriptions();
         ImGui::End();
@@ -282,7 +284,7 @@ int main(int, char **)
         
         // ********************** 11) DEEP SLEEP - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.414f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.472f), ImGuiCond_Always);
         // Window size fits its content
         ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
         mqtt.draw_deepsleep_intevral();
