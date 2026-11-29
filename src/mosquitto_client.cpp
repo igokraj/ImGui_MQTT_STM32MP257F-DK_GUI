@@ -159,6 +159,13 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Subscription");
 
+    const char* topics[] = { "home/temprature", "home/preassure", "home/humidity"};
+            if (ImGui::Combo("combo", &topic_current, topics, IM_COUNTOF(topics)))
+            {
+                snprintf(sub_input, sizeof(sub_input), "%s", topics[topic_current]);
+            }
+            
+    ImGui::Text("You can also type your topic below");
     ImGui::InputText("Topic##sub", sub_input, sizeof(sub_input));
 
     // Change QoS immediately after user sets it

@@ -70,6 +70,9 @@ private:
     std::string last_topic;
     std::string last_message;
 
+    // Topics list
+    int topic_current = 0;
+
     // Logs
     std::deque<Message_received> history_rec;
     std::deque<Message_published> history_pub;
