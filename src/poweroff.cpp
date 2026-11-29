@@ -1,16 +1,17 @@
-#include <cstdlib>   
-#include <cstdio>    
+#include <cstdlib>
+#include <cstdio>
 #include "imgui.h"
 #include "poweroff.h"
-
-
 
 void power::poweroff()
 {
     const char *popup_name = "Confirm system shutdown";
 
     if (ImGui::Button("Poweroff"))
+    {
         ImGui::OpenPopup(popup_name);
+    }
+
 
     if (ImGui::BeginPopupModal(popup_name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
