@@ -291,6 +291,16 @@ int main(int, char **)
         ImGui::End();
         
         // ********************** 11) DEEP SLEEP - END **********************
+
+                // ********************** 12) PREDICTION - START **********************
+        
+        ImGui::SetNextWindowPos(ImVec2(W * 0.300f, H * 0.600f), ImGuiCond_Always);
+        // Window size fits its content
+        ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
+        
+        ImGui::End();
+        
+        // ********************** 11) PREDICTION - END **********************
         
         // ********************** 12) CALCULATOR - START **********************
 

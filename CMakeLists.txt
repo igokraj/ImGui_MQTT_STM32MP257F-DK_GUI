@@ -25,6 +25,7 @@ add_executable(app
     src/clock.cpp
     src/mosquitto_client.cpp
     src/poweroff.cpp
+    src/vibration_prediction.cpp
 )
 target_include_directories(app PRIVATE 
 

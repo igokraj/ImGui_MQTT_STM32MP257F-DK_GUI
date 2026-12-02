@@ -380,7 +380,7 @@ void MQTTClient::draw_plot(const char *topic, const char *unit, PlotData &data)
 {
     if (data.values.empty())
     {
-        ImGui::TextUnformatted("Waiting for data on %s...", topic);
+        ImGui::Text("Waiting for data on %s...", topic);
         return;
     }
 
