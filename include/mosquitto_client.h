@@ -77,7 +77,8 @@ private:
 
     // Topics list
     int topic_current = 0;
-    int topic_pub_current = 0;
+    // int topic_pub_current = 0;
+    int topic_pub_time_current = 0;
     
     // Logs
     std::deque<Message_received> history_rec;

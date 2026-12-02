@@ -263,13 +263,13 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Publish");
 
-    const char *topics_pub[] = {"", "time/temperature", "time/vib"};
-    if (ImGui::Combo("Available topics##pub", &topic_pub_current, topics_pub, IM_COUNTOF(topics_pub)))
-    {
-        snprintf(pub_topic, sizeof(pub_topic), "%s", topics_pub[topic_pub_current]);
-    }
+    // const char *topics_pub[] = {""};
+    // if (ImGui::Combo("Available topics##pub", &topic_pub_current, topics_pub, IM_COUNTOF(topics_pub)))
+    // {
+    //     snprintf(pub_topic, sizeof(pub_topic), "%s", topics_pub[topic_pub_current]);
+    // }
 
-    ImGui::Text("You can also type your topic below");
+    // ImGui::Text("You can also type your topic below");
     ImGui::InputText("Topic##pub", pub_topic, sizeof(pub_topic));
     ImGui::InputText("Message##pub", pub_message, sizeof(pub_message));
 
@@ -439,6 +439,11 @@ void MQTTClient::draw_deepsleep_intevral()
     ImGui::Spacing();
     ImGui::SeparatorText("Deep sleep interval");
 
+    // Device which gets the interval
+    const char *topics_time_pub[] = {"", "time/temperature", "time/vib"};
+    int previous_topic = topic_pub_time_current;
+    ImGui::Combo("Topic##time", &topic_pub_time_current, topics_time_pub, IM_COUNTOF(topics_time_pub));
+
     int intervals[] = {60, 300, 600, 900, 1800, 3600};
     for (int i = 0; i < IM_ARRAYSIZE(intervals); i++)
     {
@@ -450,13 +455,16 @@ void MQTTClient::draw_deepsleep_intevral()
         ImGui::RadioButton(label, &sleep_interval, intervals[i]);
     }
 
-    // Send again if the user changed the interval, QoS or retain
-    if (sleep_interval != previous_interval ||
-        qos_interval != previous_qos ||
-        interval_retain != previous_retain)
+    // Send again if the user changed the topic, interval, QoS or retain
+    // (nothing is sent while the empty topic is selected)
+    if (topic_pub_time_current != 0 &&
+        (topic_pub_time_current != previous_topic ||
+         sleep_interval != previous_interval ||
+         qos_interval != previous_qos ||
+         interval_retain != previous_retain))
     {
         char json[64];
         snprintf(json, sizeof(json), "{\"interval\": %d}", sleep_interval);
-        publish("home/time", json, qos_interval, interval_retain);
+        publish(topics_time_pub[topic_pub_time_current], json, qos_interval, interval_retain);
     }
 }
