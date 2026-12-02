@@ -48,14 +48,14 @@ public:
     { 
         draw_plot("home/temperature", "C", temp_data); 
     }
-    void draw_press() 
-    { 
-        draw_plot("home/preassure", "hPa", press_data); 
-    }
-    void draw_hum()
-    {
-        draw_plot("home/humidity", "%", hum_data);
-    }
+    // void draw_press() 
+    // { 
+    //     draw_plot("home/preassure", "hPa", press_data); 
+    // }
+    // void draw_hum()
+    // {
+    //     draw_plot("home/humidity", "%", hum_data);
+    // }
     void add_val(PlotData &data, const std::string &payload);
 
 private:
@@ -77,6 +77,7 @@ private:
 
     // Topics list
     int topic_current = 0;
+    int topic_pub_current = 0;
     
     // Logs
     std::deque<Message_received> history_rec;
@@ -85,11 +86,11 @@ private:
     // Plot temp
     PlotData temp_data;
 
-    // Plot pressure
-    PlotData press_data;
+    // // Plot pressure
+    // PlotData press_data;
 
-    // Plot humidity
-    PlotData hum_data;
+    // // Plot humidity
+    // PlotData hum_data;
 
     // Publish
     char pub_message[256] = "";

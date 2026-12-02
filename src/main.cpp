@@ -215,7 +215,7 @@ int main(int, char **)
         
         ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.015f), ImGuiCond_Always);
         // Fixed size: if the content doesn't fit, a scrollbar appears instead of covering Deep Sleep
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.445f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.495f), ImGuiCond_Always);
         ImGui::Begin("MQTT", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw();
         ImGui::End();
@@ -224,8 +224,8 @@ int main(int, char **)
         
         // ********************** 5) LOGS RECEIVED - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.612f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.373f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.657f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.328f), ImGuiCond_Always);
         ImGui::Begin("LOGS RECEIVED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_received();
         ImGui::End();
@@ -234,8 +234,8 @@ int main(int, char **)
         
         // ********************** 6) LOGS PUBLISHED - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.612f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.373f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.657f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.328f), ImGuiCond_Always);
         ImGui::Begin("LOGS PUBLISHED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_published();
         ImGui::End();
@@ -245,7 +245,7 @@ int main(int, char **)
         // ********************** 7) SUBSCRIBED TOPICS - START **********************
         
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.253f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.347f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.392f), ImGuiCond_Always);
         ImGui::Begin("SUBSCRIBED TOPICS", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_subscriptions();
         ImGui::End();
@@ -255,36 +255,36 @@ int main(int, char **)
         // ********************** 8) TEMPERATURE PLOT - START **********************
         
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.970f), ImGuiCond_Always);
         ImGui::Begin("Temperature", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_temp();
         ImGui::End();
         
         // ********************** 8) TEMPERATURE PLOT - END **********************
         
-        // ********************** 9) PRESSURE PLOT - START **********************
+        // // ********************** 9) PRESSURE PLOT - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
-        ImGui::Begin("Pressure", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_press();
-        ImGui::End();
+        // ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
+        // ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
+        // ImGui::Begin("Pressure", NULL, ImGuiWindowFlags_NoMove);
+        // mqtt.draw_press();
+        // ImGui::End();
         
-        // ********************** 9) PRESSURE PLOT - END **********************
+        // // ********************** 9) PRESSURE PLOT - END **********************
         
-        // ********************** 10) HUMIDITY PLOT - START **********************
+        // // ********************** 10) HUMIDITY PLOT - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.672f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
-        ImGui::Begin("Humidity", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_hum();
-        ImGui::End();
+        // ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.672f), ImGuiCond_Always);
+        // ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
+        // ImGui::Begin("Humidity", NULL, ImGuiWindowFlags_NoMove);
+        // mqtt.draw_hum();
+        // ImGui::End();
         
         // ********************** 10) HUMIDITY PLOT - END **********************
         
         // ********************** 11) DEEP SLEEP - START **********************
         
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.472f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.520f), ImGuiCond_Always);
         // Window size fits its content
         ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
         mqtt.draw_deepsleep_intevral();

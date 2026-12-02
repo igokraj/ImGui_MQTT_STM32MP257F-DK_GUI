@@ -138,10 +138,10 @@ void MQTTClient::on_message(struct mosquitto *mosq, void *obj, const struct mosq
     // PLOTS
     if (m.topic == "home/temperature")
         self->add_val(self->temp_data, m.payload);
-    else if (m.topic == "home/preassure")
-        self->add_val(self->press_data, m.payload);
-    else if (m.topic == "home/humidity")
-        self->add_val(self->hum_data, m.payload);
+    // else if (m.topic == "home/preassure")
+    //     self->add_val(self->press_data, m.payload);
+    // else if (m.topic == "home/humidity")
+    //     self->add_val(self->hum_data, m.payload);
 }
 
 void MQTTClient::draw()
@@ -164,10 +164,10 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Subscription");
 
-    const char *topics[] = {"", "home/temperature", "home/preassure", "home/humidity"};
-    if (ImGui::Combo("Available topics", &topic_current, topics, IM_COUNTOF(topics)))
+    const char *topics_sub[] = {"", "machine/temperature", "machine/vib"};
+    if (ImGui::Combo("Available topics##sub", &topic_current, topics_sub, IM_COUNTOF(topics_sub)))
     {
-        snprintf(sub_input, sizeof(sub_input), "%s", topics[topic_current]);
+        snprintf(sub_input, sizeof(sub_input), "%s", topics_sub[topic_current]);
     }
 
     ImGui::Text("You can also type your topic below");
@@ -263,6 +263,13 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Publish");
 
+    const char *topics_pub[] = {"", "time/temperature", "time/vib"};
+    if (ImGui::Combo("Available topics##pub", &topic_pub_current, topics_pub, IM_COUNTOF(topics_pub)))
+    {
+        snprintf(pub_topic, sizeof(pub_topic), "%s", topics_pub[topic_pub_current]);
+    }
+
+    ImGui::Text("You can also type your topic below");
     ImGui::InputText("Topic##pub", pub_topic, sizeof(pub_topic));
     ImGui::InputText("Message##pub", pub_message, sizeof(pub_message));
 
