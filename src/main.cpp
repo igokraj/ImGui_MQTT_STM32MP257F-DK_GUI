@@ -24,6 +24,7 @@
 #include "mosquitto_client.h"
 #include "implot.h"
 #include "poweroff.h"
+#include "vibration_prediction.h"
 
 // [Win32] Our example includes a copy of glfw3.lib pre-compiled with VS2010 to maximize ease of testing and compatibility with old VS compilers.
 // To link with VS2010-era libraries, VS2015+ requires linking with legacy_stdio_definitions.lib, which we do using this pragma.
@@ -145,6 +146,7 @@ int main(int, char **)
     Clock clk;
     MQTTClient mqtt;
     power pow;
+    Predict pred;
     mqtt.connect("localhost", 1883);
 
 #ifdef __EMSCRIPTEN__
@@ -255,12 +257,22 @@ int main(int, char **)
         // ********************** 8) TEMPERATURE PLOT - START **********************
         
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.970f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
         ImGui::Begin("Temperature", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_temp();
         ImGui::End();
         
         // ********************** 8) TEMPERATURE PLOT - END **********************
+
+        // ********************** 13) VIBRATION PREDICTION - START **********************
+
+        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.642f), ImGuiCond_Always);
+        ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_NoMove);
+        pred.draw_config_table();
+        ImGui::End();
+
+        // ********************** 13) VIBRATION PREDICTION - END **********************
         
         // // ********************** 9) PRESSURE PLOT - START **********************
         
@@ -292,15 +304,15 @@ int main(int, char **)
         
         // ********************** 11) DEEP SLEEP - END **********************
 
-                // ********************** 12) PREDICTION - START **********************
+        // ********************** 12) PREDICTION SETTINGS - START **********************
         
         ImGui::SetNextWindowPos(ImVec2(W * 0.300f, H * 0.600f), ImGuiCond_Always);
         // Window size fits its content
         ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
-        
+
         ImGui::End();
         
-        // ********************** 11) PREDICTION - END **********************
+        // ********************** 11) PREDICTION SETTINGS - END **********************
         
         // ********************** 12) CALCULATOR - START **********************
 

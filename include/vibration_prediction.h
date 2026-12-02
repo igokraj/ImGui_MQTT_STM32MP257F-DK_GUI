@@ -85,12 +85,12 @@ struct MachineConfig
 
     // Standstill calibration
     double noise_calibration_time_s = 30.0;
+    /* How many times RMS must exceed the standstill noise
+    to treat the machine as running */
     double running_threshold_multiplier = 3.0;
 
     // Learning
     int min_learning_measurements = 30;
-    /* How many times RMS must exceed the standstill noise
-    to treat the machine as running */
     double min_learning_time_h = 1.0;
 
     // Monitoring - calculations
@@ -99,8 +99,8 @@ struct MachineConfig
     int min_points_for_prediction = 15;   // how many points are needed to start the prediction
 
     // Monitoring - limits
-    double warning_health_index = 1.5; // vibration 1.5x higher than healthy -> warning
-    double alarm_health_index = 2.5;   // vibration 2.5x higher than healthy -> alarm
+    double warning_health_index = 1.5;        // vibration 1.5x higher than healthy -> warning
+    double alarm_health_index = 2.5;          // vibration 2.5x higher than healthy -> alarm
     double history_point_interval_min = 60.0; // one history point per this many minutes
 };
 
@@ -125,22 +125,19 @@ struct HealthIndexPoint
     double health_index;
 };
 
-
 struct MonitoringResult
 {
-    bool         is_machine_running          = false;
-    double       health_index                = 0.0;    // current RMS / healthy RMS
-    double       health_index_averaged       = 0.0;    // average of the last few values
-    HealthStatus health_status               = HealthStatus::UNKNOWN;
+    bool is_machine_running = false;
+    double health_index = 0.0;          // current RMS / healthy RMS
+    double health_index_averaged = 0.0; // average of the last few values
+    HealthStatus health_status = HealthStatus::UNKNOWN;
 
-    double       health_index_growth_per_day = 0.0;    // slope of the trend line
-    double       remaining_useful_life_days  = -1.0;   // -1 = not enough data yet
+    double health_index_growth_per_day = 0.0; // slope of the trend line
+    double remaining_useful_life_days = -1.0; // -1 = not enough data yet
 
-    std::deque<double>           recent_health_index_values;  // used for averaging
-    std::deque<HealthIndexPoint> health_index_history;        // used for the trend
+    std::deque<double> recent_health_index_values;     // used for averaging
+    std::deque<HealthIndexPoint> health_index_history; // used for the trend
 };
-
-
 
 struct Machine
 {
@@ -154,11 +151,27 @@ class Predict
 {
 
 public:
-    Predict() = default;
+    // Starting names and topics of the machines
+    Predict()
+    {
+        machines[0].config.machine_ID = "Machine 1";
+        machines[0].config.machine_topic = "machine/1/vib";
+
+        machines[1].config.machine_ID = "Machine 2";
+        machines[1].config.machine_topic = "machine/2/vib";
+
+        machines[2].config.machine_ID = "Machine 3";
+        machines[2].config.machine_topic = "machine/3/vib";
+    }
     ~Predict() = default;
 
-    void draw();
+    void give_machine_data(Machine &mach);
+
+    void draw_config_table();
 
 private:
-    Machine machines[3];
+    static const int machine_count = 3;
+    Machine machines[machine_count];
+
+    
 };
