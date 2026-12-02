@@ -1,68 +1,164 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <cmath>
+#include <deque>
+#include <vector>
 
-
-enum class MachineState : std::uint8_t {
+enum class MachineState : std::uint8_t
+{
     IDLE,
     CALIBRATION,
     LEARNING,
     PREDICTING,
 };
 
-enum class HealtStatus : std::uint8_t {
+enum class HealthStatus : std::uint8_t
+{
     UNKNOWN,
     NORMAL,
     WARNING,
     ALARM,
 };
 
-struct machine_config
-{
-    
-
-};
-
-struct learning_result
+/* Collects measurements of one value (e.g. RMS) and calculates their
+mean and standard deviation */
+struct RunningStatistics
 {
 
+    std::vector<double> samples;
 
+    void add_sample(double value)
+    {
+        samples.push_back(value);
+    }
+
+    int sample_count() const
+    {
+        return (int)samples.size();
+    }
+
+    double mean() const
+    {
+        if (samples.empty())
+            return 0.0;
+
+        double sum = 0.0;
+        for (double x : samples)
+        {
+            sum += x;
+        }
+
+        return sum / samples.size();
+    }
+
+    // standard deviation = sqrt( sum((x - mean)^2) / N )
+    double standard_deviation() const
+    {
+        if (samples.empty())
+        {
+            return 0.0;
+        }
+
+        double m = mean();
+        double sum_squared_diff = 0.0;
+
+        for (double x : samples)
+        {
+            sum_squared_diff += (x - m) * (x - m);
+        }
+
+        return std::sqrt(sum_squared_diff / samples.size());
+    }
+
+    void reset()
+    {
+        samples.clear();
+    }
 };
 
-struct monitoring
+// parameters set by the user manually
+struct MachineConfig
+{
+    std::string machine_ID;
+    std::string machine_topic;
+
+    // Standstill calibration
+    double noise_calibration_time_s = 30.0;
+    double running_threshold_multiplier = 3.0;
+
+    // Learning
+    int min_learning_measurements = 30;
+    /* How many times RMS must exceed the standstill noise
+    to treat the machine as running */
+    double min_learning_time_h = 1.0;
+
+    // Monitoring - calculations
+    int health_index_averaging_count = 5; // how many values are averaged
+    int trend_point_count = 5;            // how many last points are used for the trend
+    int min_points_for_prediction = 15;   // how many points are needed to start the prediction
+
+    // Monitoring - limits
+    double warning_health_index = 1.5; // vibration 1.5x higher than healthy -> warning
+    double alarm_health_index = 2.5;   // vibration 2.5x higher than healthy -> alarm
+    double history_point_interval_min = 60.0; // one history point per this many minutes
+};
+
+// Learning results (healthy machine baseline)
+struct BaseLineStats
 {
 
+    RunningStatistics standstill_rms; // RMS with the machine stopped
 
+    double running_rms_threshold = 0.0; // RMS above this -> machine is running
 
+    RunningStatistics healthy_rms; // RMS of the healthy machine while running
+
+    double phase_start_time_s = 0.0; // start time of the current calibration, learning phase
+
+    bool is_finished = false; // flag set when learning is finished
 };
+
+struct HealthIndexPoint
+{
+    double time_s;
+    double health_index;
+};
+
+
+struct MonitoringResult
+{
+    bool         is_machine_running          = false;
+    double       health_index                = 0.0;    // current RMS / healthy RMS
+    double       health_index_averaged       = 0.0;    // average of the last few values
+    HealthStatus health_status               = HealthStatus::UNKNOWN;
+
+    double       health_index_growth_per_day = 0.0;    // slope of the trend line
+    double       remaining_useful_life_days  = -1.0;   // -1 = not enough data yet
+
+    std::deque<double>           recent_health_index_values;  // used for averaging
+    std::deque<HealthIndexPoint> health_index_history;        // used for the trend
+};
+
+
 
 struct Machine
 {
-    machine_config config;
-    learning_result result;
-    monitoring monitoring;
+    MachineConfig config;
+    BaseLineStats baseline;
+    MonitoringResult monitoring;
     MachineState state = MachineState::IDLE;
 };
 
-
-
-class Predict {
+class Predict
+{
 
 public:
-Predict();
-~Predict();
+    Predict() = default;
+    ~Predict() = default;
 
+    void draw();
 
 private:
-
-
-
-
-// Index of the state chosen in the list (0 = Waiting, 1 = Learning, 2 = Predicting)
-int chosen_state = 0;
-
-
-
+    Machine machines[3];
 };
-
-
