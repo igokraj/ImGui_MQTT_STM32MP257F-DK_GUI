@@ -21,6 +21,21 @@ enum class HealthStatus : std::uint8_t
     ALARM,
 };
 
+// One message from ESP32 in JSON broken into variables
+struct VibrationSample_received
+{
+    double rms[3] = {0.0, 0.0, 0.0};
+    double crest[3] = {0.0, 0.0, 0.0};
+    double kurt[3] = {0.0, 0.0, 0.0};
+
+    // Return RMS of all axes as length of the vector
+    double rms_total() const
+    {
+        return std::sqrt(rms[0] * rms[0] + rms[1] * rms[1] + rms[2] * rms[2]);
+    }
+
+};
+
 /* Collects measurements of one value (e.g. RMS) and calculates their
 mean and standard deviation */
 struct RunningStatistics
@@ -145,6 +160,7 @@ struct Machine
     BaseLineStats baseline;
     MonitoringResult monitoring;
     MachineState state = MachineState::IDLE;
+    VibrationSample_received esp32_sample;
 };
 
 class Predict
@@ -155,13 +171,13 @@ public:
     Predict()
     {
         machines[0].config.machine_ID = "Machine 1";
-        machines[0].config.machine_topic = "machine/1/vib";
+        machines[0].config.machine_topic = "machine/ID01/vib";
 
         machines[1].config.machine_ID = "Machine 2";
-        machines[1].config.machine_topic = "machine/2/vib";
+        machines[1].config.machine_topic = "machine/ID02/vib";
 
         machines[2].config.machine_ID = "Machine 3";
-        machines[2].config.machine_topic = "machine/3/vib";
+        machines[2].config.machine_topic = "machine/ID03/vib";
     }
     ~Predict() = default;
 
@@ -169,9 +185,12 @@ public:
 
     void draw_config_table();
 
+    std::string pass_payload(const std::string &topic, const std::string &payload);
+
+    void break_json(const std::string &msg, Machine &mach);
+
+
 private:
     static const int machine_count = 3;
     Machine machines[machine_count];
-
-    
 };

@@ -8,6 +8,7 @@
 #include <ctime>
 #include <cstdlib>
 #include <implot.h>
+#include "vibration_prediction.h"
 
 MQTTClient::MQTTClient()
 {
@@ -143,6 +144,7 @@ void MQTTClient::on_message(struct mosquitto *mosq, void *obj, const struct mosq
     // else if (m.topic == "home/humidity")
     //     self->add_val(self->hum_data, m.payload);
 }
+
 
 void MQTTClient::draw()
 {

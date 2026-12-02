@@ -3,6 +3,7 @@ project(STM32MP257F_GUI CXX)
 set(CMAKE_CXX_STANDARD 17)
 
 find_package(glfw3 REQUIRED)
+find_package(nlohmann_json 3 REQUIRED)
 
 set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/external/imgui)
 set(IMGUI_BACKENDS ${CMAKE_SOURCE_DIR}/external/backends)
@@ -35,6 +36,7 @@ ${IMGUI_BACKENDS}
 ${IMPLOT_DIR})
 
 target_link_libraries(app PRIVATE mosquitto)
+target_link_libraries(app PRIVATE nlohmann_json::nlohmann_json)
 
 if(CMAKE_CROSSCOMPILING)
 
