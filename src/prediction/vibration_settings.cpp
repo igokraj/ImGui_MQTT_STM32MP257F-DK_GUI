@@ -84,7 +84,7 @@ void Predict::draw_config_table()
                 switch (machines[i].state)
                 {
                 case MachineState::IDLE:
-                {   
+                {
                     ImGui::Text("STOP the machine and press \"CALIBRATE\"");
                     if (ImGui::Button("CALIBRATE"))
                     {
@@ -94,7 +94,7 @@ void Predict::draw_config_table()
                 }
 
                 case MachineState::CALIBRATION:
-                    
+
                 {
                     int samples = machines[i].baseline.standstill_rms.sample_count();
                     int total = machines[i].config.min_noise_calibration_samples;
@@ -109,7 +109,24 @@ void Predict::draw_config_table()
                 {
                     if (machines[i].baseline.calibrating_finished)
                     {
-                        ImGui::Text("Machine is calibrated, learing phase...");
+                        if (!machines[i].baseline.start_learning)
+                        {
+                            ImGui::Text("Machine is calibrated");
+                            ImGui::Text("Start the machine and press \"LEARNING\" button to start learning");
+                            if (ImGui::Button("LEARNING"))
+                            {
+                                start_learning(machines[i]);
+                            }
+                        }
+                        else
+                        {
+                            int samples = machines[i].baseline.healthy_rms.sample_count();
+                            int total = machines[i].config.min_learning_measurements;
+
+                            ImGui::Text("System is learning...");
+                            ImGui::ProgressBar((float)samples / total);
+                            ImGui::Text("Samples: %d / %d", samples, total);
+                        }
                     }
                     break;
                 }

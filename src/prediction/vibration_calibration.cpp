@@ -12,6 +12,7 @@ void Predict::start_calibration(Machine &mach)
     mach.baseline.phase_start_time_s = get_time_s();
     mach.baseline.calibrating_finished = false;
     mach.baseline.learning_finished = false;
+    mach.baseline.start_learning = false;
     mach.state = MachineState::CALIBRATION;
 }
 

@@ -138,11 +138,14 @@ struct BaseLineStats
 
     RunningStatistics healthy_rms; // RMS of the healthy machine while running
 
+    double healthy_rms_mean = 0.0; // mean RMS of the healthy machine (result of learning)
+
     double phase_start_time_s = 0.0; // start time of the current calibration, learning phase
 
     bool calibrating_finished = false; // flag set when calibrating is finished
+    bool start_learning = false; // flag set when machine is running and system is ready to learn
     bool learning_finished = false; // flag set when learning is finished
-    
+
 };
 
 struct HealthIndexPoint
@@ -204,6 +207,10 @@ public:
     // Calibartion 
     void start_calibration(Machine &mach);
     void calibrate(Machine &mach);
+
+    // Learning
+    void start_learning(Machine &mach);
+    void learn(Machine &mach);
 
 
 
