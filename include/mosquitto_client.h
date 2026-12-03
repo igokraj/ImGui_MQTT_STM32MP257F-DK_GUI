@@ -64,16 +64,17 @@ public:
 
 private:
 
-    Predict *p_ = nullptr;
-
-    // Broker ID
+    // Connection
+    struct mosquitto *mosq = nullptr;
     std::string host = "localhost";
     int port = 1883;
-
-    // Messages
-    std::chrono::steady_clock::time_point last_attempt;
-    struct mosquitto *mosq = nullptr;
     bool connected = false;
+    std::chrono::steady_clock::time_point last_attempt; // last reconnect attempt
+
+    // Prediction module (receives MQTT messages)
+    Predict *p_ = nullptr;
+
+    // Last received message
     std::string last_topic;
     std::string last_message;
 
@@ -82,42 +83,36 @@ private:
     std::chrono::steady_clock::time_point last_msg_time;
     std::chrono::steady_clock::time_point blink_ms;
 
-    // Topics list
-    int topic_current = 0;
-    // int topic_pub_current = 0;
-    int topic_pub_time_current = 0;
-    
+    // Subscribe
+    char sub_input[128] = "";
+    int topic_current = 0; // selected topic in the list
+    int qos_sub = 0;
+    std::vector<std::string> sub_topics;
+    std::string sub_status;
+
+    // Publish
+    char pub_topic[128] = "";
+    char pub_message[256] = "";
+    // int topic_pub_current = 0; // selected topic in the list
+    int qos_pub = 0;
+    bool retain = false;
+    std::string pub_status;
+
+    // Deep Sleep Interval
+    int topic_pub_time_current = 0; // selected topic in the list
+    int sleep_interval = 60;
+    int qos_interval = 0;
+    bool interval_retain = false;
+    std::string time_status;
+
     // Logs
     std::deque<Message_received> history_rec;
     std::deque<Message_published> history_pub;
 
-    // Plot temp
+    // Plots
     PlotData temp_data;
-
-    // // Plot pressure
     // PlotData press_data;
-
-    // // Plot humidity
     // PlotData hum_data;
-
-    // Publish
-    char pub_message[256] = "";
-    char pub_topic[128] = "";
-    std::string pub_status;
-    int qos_pub = 0;
-
-    // Subscribe
-    std::vector<std::string> sub_topics;
-    std::string sub_status;
-    char sub_input[128] = "";
-    bool retain = false;
-    int qos_sub = 0;
-
-    // Deep Sleep Interval
-    int sleep_interval = 60;
-    std::string time_status;
-    bool interval_retain = false;
-    int qos_interval = 0;
 
     // Callbacks
     static void on_disconnect(struct mosquitto *mosq, void *obj, int reason_code);
