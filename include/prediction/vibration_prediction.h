@@ -180,13 +180,20 @@ public:
     }
     ~Predict() = default;
 
+    // Setting edited by the user
     void give_machine_data(Machine &mach);
-
     void draw_config_table();
 
+    // Receive message form the vibration sensor 
     void pass_payload(const std::string &topic, const std::string &payload);
-
     void break_json(const std::string &msg, Machine &mach);
+    void process_sample(Machine &mach);
+
+    // Calibartion 
+    void start_calibration(Machine &mach);
+    void calibrate(Machine &mach);
+
+
 
 private:
     static const int machine_count = 3;

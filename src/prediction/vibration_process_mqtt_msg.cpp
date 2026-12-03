@@ -47,10 +47,11 @@ void Predict::pass_payload(const std::string &topic, const std::string &payload)
 {
     for (int i = 0; i < machine_count; i++)
     {
-        // Message is for this machine -> check the next one
+        // Message is for this machine -> process it
         if (topic == machines[i].config.machine_topic)
         {
             break_json(payload, machines[i]);
+            process_sample(machines[i]);
             return;
         }
     }

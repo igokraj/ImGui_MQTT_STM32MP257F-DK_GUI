@@ -31,6 +31,7 @@ add_executable(app
     src/prediction/vibration_prediction.cpp
     src/prediction/vibration_settings.cpp
     src/prediction/vibration_process_mqtt_msg.cpp
+    src/prediction/vibration_calibration.cpp
 )
 target_include_directories(app PRIVATE 
 
