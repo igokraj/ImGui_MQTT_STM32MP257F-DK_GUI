@@ -27,3 +27,4 @@ void Predict::process_sample(Machine &mach)
         break;
     }
 }
+

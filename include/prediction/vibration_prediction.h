@@ -212,7 +212,8 @@ public:
     void start_learning(Machine &mach);
     void learn(Machine &mach);
 
-
+    // Reset
+    void reset_machine(Machine &mach);
 
 private:
     static const int machine_count = 3;

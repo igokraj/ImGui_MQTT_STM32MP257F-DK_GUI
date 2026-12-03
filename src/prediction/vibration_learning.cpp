@@ -33,7 +33,6 @@ void Predict::learn(Machine &mach)
         if (base.healthy_rms.sample_count() >= cfg.min_learning_measurements &&
             learning_time_h >= cfg.min_learning_time_h)
         {
-
             // calculate the mean of the healthy rms values
             base.healthy_rms_mean = base.healthy_rms.mean();
             base.learning_finished = true;
