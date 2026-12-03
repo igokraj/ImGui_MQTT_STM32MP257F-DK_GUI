@@ -4,6 +4,8 @@
 #include <cmath>
 #include <deque>
 #include <vector>
+#include <chrono>
+#include "math.h"
 
 enum class MachineState : std::uint8_t
 {
@@ -20,6 +22,14 @@ enum class HealthStatus : std::uint8_t
     WARNING,
     ALARM,
 };
+
+// get current time in secons
+static double get_time_s()
+{
+    auto duration = std::chrono::duration<double>(
+    std::chrono::steady_clock::now().time_since_epoch());
+    return duration.count();
+}
 
 // One message from ESP32 in JSON broken into variables
 struct VibrationSample_received
@@ -98,7 +108,7 @@ struct MachineConfig
     std::string machine_topic;
 
     // Standstill calibration
-    double noise_calibration_time_s = 30.0;
+    int min_noise_calibration_samples = 5;
     /* How many times RMS must exceed the standstill noise
     to treat the machine as running */
     double running_threshold_multiplier = 3.0;
@@ -130,7 +140,9 @@ struct BaseLineStats
 
     double phase_start_time_s = 0.0; // start time of the current calibration, learning phase
 
-    bool is_finished = false; // flag set when learning is finished
+    bool calibrating_finished = false; // flag set when calibrating is finished
+    bool learning_finished = false; // flag set when learning is finished
+    
 };
 
 struct HealthIndexPoint
@@ -169,13 +181,13 @@ public:
     // Starting names and topics of the machines
     Predict()
     {
-        machines[0].config.machine_ID = "Machine 1";
+        machines[0].config.machine_ID = "1";
         machines[0].config.machine_topic = "machine/ID01/vib";
 
-        machines[1].config.machine_ID = "Machine 2";
+        machines[1].config.machine_ID = "2";
         machines[1].config.machine_topic = "machine/ID02/vib";
 
-        machines[2].config.machine_ID = "Machine 3";
+        machines[2].config.machine_ID = "3";
         machines[2].config.machine_topic = "machine/ID03/vib";
     }
     ~Predict() = default;

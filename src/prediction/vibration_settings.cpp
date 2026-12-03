@@ -12,8 +12,8 @@ void Predict::give_machine_data(Machine &mach)
     ImGui::Text("MQTT topic: %s", cfg.machine_topic.c_str());
 
     ImGui::SeparatorText("Standstill calibration");
-    ImGui::InputDouble("Calibration time [s]", &cfg.noise_calibration_time_s, 0.0, 0.0, "%.1f");
-    ImGui::SetItemTooltip("How long to measure the vibration while the machine is stopped.\nThis gives the background noise level.");
+    ImGui::InputInt("Calibration samples", &cfg.min_noise_calibration_samples, 0);
+    ImGui::SetItemTooltip("How many measurements to take while the machine is stopped.\nThis gives the background noise level.");
     ImGui::InputDouble("Running threshold [x noise]", &cfg.running_threshold_multiplier, 0.0, 0.0, "%.2f");
     ImGui::SetItemTooltip("How many times stronger than the noise the vibration must be\nto treat the machine as running.");
 
@@ -49,8 +49,8 @@ void Predict::give_machine_data(Machine &mach)
         cfg.warning_health_index = 1.0;
 
     // Don't allow values below 1
-    if (cfg.noise_calibration_time_s < 1.0)
-        cfg.noise_calibration_time_s = 1.0;
+    if (cfg.min_noise_calibration_samples < 1)
+        cfg.min_noise_calibration_samples = 1;
     if (cfg.running_threshold_multiplier < 1.0)
         cfg.running_threshold_multiplier = 1.0;
     if (cfg.min_learning_measurements < 1)
@@ -71,6 +71,7 @@ void Predict::give_machine_data(Machine &mach)
 
 void Predict::draw_config_table()
 {
+
     if (ImGui::BeginTabBar("Machines"))
     {
         for (int i = 0; i < machine_count; i++)
@@ -80,6 +81,43 @@ void Predict::draw_config_table()
 
             if (ImGui::BeginTabItem(label))
             {
+                switch (machines[i].state)
+                {
+                case MachineState::IDLE:
+                {   
+                    ImGui::Text("STOP the machine and press \"CALIBRATE\"");
+                    if (ImGui::Button("CALIBRATE"))
+                    {
+                        start_calibration(machines[i]);
+                    }
+                    break;
+                }
+
+                case MachineState::CALIBRATION:
+                    
+                {
+                    int samples = machines[i].baseline.standstill_rms.sample_count();
+                    int total = machines[i].config.min_noise_calibration_samples;
+
+                    ImGui::Text("Keep the machine stopped, calibrating...");
+                    ImGui::ProgressBar((float)samples / total);
+                    ImGui::Text("Samples: %d / %d", samples, total);
+                    break;
+                }
+
+                case MachineState::LEARNING:
+                {
+                    if (machines[i].baseline.calibrating_finished)
+                    {
+                        ImGui::Text("Machine is calibrated, learing phase...");
+                    }
+                    break;
+                }
+
+                default:
+                    break;
+                }
+
                 // Content of the tab for machines[i]
                 give_machine_data(machines[i]);
                 ImGui::EndTabItem();

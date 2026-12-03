@@ -4,7 +4,6 @@
 #include "nlohmann/json.hpp"
 
 
-// decide what to do with the sample based on the system state
 void Predict::process_sample(Machine &mach)
 {
 
@@ -22,9 +21,9 @@ void Predict::process_sample(Machine &mach)
             // predict
             break;
 
-        defualt:
+        default:
             break;
-
+            
     }
 
 }

@@ -56,3 +56,6 @@ void Predict::pass_payload(const std::string &topic, const std::string &payload)
         }
     }
 }
+
+
+
