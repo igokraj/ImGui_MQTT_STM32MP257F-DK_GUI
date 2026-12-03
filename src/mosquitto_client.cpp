@@ -266,13 +266,6 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Publish");
 
-    // const char *topics_pub[] = {""};
-    // if (ImGui::Combo("Available topics##pub", &topic_pub_current, topics_pub, IM_COUNTOF(topics_pub)))
-    // {
-    //     snprintf(pub_topic, sizeof(pub_topic), "%s", topics_pub[topic_pub_current]);
-    // }
-
-    // ImGui::Text("You can also type your topic below");
     ImGui::InputText("Topic##pub", pub_topic, sizeof(pub_topic));
     ImGui::InputText("Message##pub", pub_message, sizeof(pub_message));
 

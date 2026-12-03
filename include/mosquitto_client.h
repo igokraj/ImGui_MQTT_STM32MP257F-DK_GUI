@@ -85,7 +85,6 @@ private:
     // Publish
     char pub_topic[128] = "";
     char pub_message[256] = "";
-    // int topic_pub_current = 0; // selected topic in the list
     int qos_pub = 0;
     bool retain = false;
     std::string pub_status;
