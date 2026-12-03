@@ -52,14 +52,6 @@ public:
     { 
         draw_plot("home/temperature", "C", temp_data); 
     }
-    // void draw_press() 
-    // { 
-    //     draw_plot("home/preassure", "hPa", press_data); 
-    // }
-    // void draw_hum()
-    // {
-    //     draw_plot("home/humidity", "%", hum_data);
-    // }
     void add_val(PlotData &data, const std::string &payload);
 
 private:
@@ -111,8 +103,6 @@ private:
 
     // Plots
     PlotData temp_data;
-    // PlotData press_data;
-    // PlotData hum_data;
 
     // Callbacks
     static void on_disconnect(struct mosquitto *mosq, void *obj, int reason_code);

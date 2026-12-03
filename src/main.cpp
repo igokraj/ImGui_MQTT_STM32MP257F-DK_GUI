@@ -263,26 +263,6 @@ int main(int, char **)
 
         // ********************** 8) TEMPERATURE PLOT - END **********************
 
-        // // ********************** 9) PRESSURE PLOT - START **********************
-
-        // ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
-        // ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
-        // ImGui::Begin("Pressure", NULL, ImGuiWindowFlags_NoMove);
-        // mqtt.draw_press();
-        // ImGui::End();
-
-        // // ********************** 9) PRESSURE PLOT - END **********************
-
-        // // ********************** 10) HUMIDITY PLOT - START **********************
-
-        // ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.672f), ImGuiCond_Always);
-        // ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
-        // ImGui::Begin("Humidity", NULL, ImGuiWindowFlags_NoMove);
-        // mqtt.draw_hum();
-        // ImGui::End();
-
-        // ********************** 10) HUMIDITY PLOT - END **********************
-
         // ********************** 11) DEEP SLEEP - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.475f), ImGuiCond_Always);
