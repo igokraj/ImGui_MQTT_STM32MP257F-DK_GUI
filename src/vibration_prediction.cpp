@@ -3,8 +3,6 @@
 #include "imgui_stdlib.h" // InputText for std::string
 #include "nlohmann/json.hpp"
 
-
-
 void Predict::give_machine_data(Machine &mach)
 {
     // Shorter name for the settings of this machine
@@ -89,19 +87,6 @@ void Predict::draw_config_table()
     }
 }
 
-std::string Predict::pass_payload(const std::string &topic, const std::string &payload)
-{
-    for (int i = 0; i < machine_count; i++)
-    {
-        // Message is for this machine -> check the next one
-        if (topic == machines[i].config.machine_topic)
-        {
-            return payload;
-        }
-        
-    }
-    return "";
-}
 
 void Predict::break_json(const std::string &msg, Machine &mach)
 {
@@ -139,3 +124,17 @@ void Predict::break_json(const std::string &msg, Machine &mach)
         }
     }
 }
+void Predict::pass_payload(const std::string &topic, const std::string &payload)
+{
+    for (int i = 0; i < machine_count; i++)
+    {
+        // Message is for this machine -> check the next one
+        if (topic == machines[i].config.machine_topic)
+        {
+            break_json(payload, machines[i]);
+            return;
+        }
+        
+    }
+}
+

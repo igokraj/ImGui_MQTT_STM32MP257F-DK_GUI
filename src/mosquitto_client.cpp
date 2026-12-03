@@ -139,6 +139,12 @@ void MQTTClient::on_message(struct mosquitto *mosq, void *obj, const struct mosq
     // PLOTS
     if (m.topic == "home/temperature")
         self->add_val(self->temp_data, m.payload);
+
+    if (self->p_)
+    {
+        self->p_->pass_payload(m.topic, m.payload);
+    }
+    
     // else if (m.topic == "home/preassure")
     //     self->add_val(self->press_data, m.payload);
     // else if (m.topic == "home/humidity")
@@ -166,7 +172,7 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Subscription");
 
-    const char *topics_sub[] = {"", "machine/temperature", "machine/vib"};
+    const char *topics_sub[] = {"", "machine/temperature", "machine/vib", "machine/ID01/vib", "machine/ID02/vib", "machine/ID03/vib"};
     if (ImGui::Combo("Available topics##sub", &topic_current, topics_sub, IM_COUNTOF(topics_sub)))
     {
         snprintf(sub_input, sizeof(sub_input), "%s", topics_sub[topic_current]);

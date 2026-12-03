@@ -28,12 +28,16 @@ struct PlotData
     std::vector<double> times;
 };
 
+class Predict;
+
 class MQTTClient
 {
 
 public:
     MQTTClient();
     ~MQTTClient();
+
+    void set_predict(Predict *p) { p_ = p; }
 
     bool publish(const char *topic, const char *message, int qos = 0, bool retain = false);
     bool connect(const char *host, int port);
@@ -59,6 +63,9 @@ public:
     void add_val(PlotData &data, const std::string &payload);
 
 private:
+
+    Predict *p_ = nullptr;
+
     // Broker ID
     std::string host = "localhost";
     int port = 1883;

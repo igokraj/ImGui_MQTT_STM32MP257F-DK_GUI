@@ -33,7 +33,6 @@ struct VibrationSample_received
     {
         return std::sqrt(rms[0] * rms[0] + rms[1] * rms[1] + rms[2] * rms[2]);
     }
-
 };
 
 /* Collects measurements of one value (e.g. RMS) and calculates their
@@ -185,10 +184,9 @@ public:
 
     void draw_config_table();
 
-    std::string pass_payload(const std::string &topic, const std::string &payload);
+    void pass_payload(const std::string &topic, const std::string &payload);
 
     void break_json(const std::string &msg, Machine &mach);
-
 
 private:
     static const int machine_count = 3;
