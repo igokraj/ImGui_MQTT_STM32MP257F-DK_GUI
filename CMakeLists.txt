@@ -22,15 +22,22 @@ add_executable(app
     ${IMGUI_BACKENDS}/imgui_impl_opengl3.cpp
     ${IMPLOT_DIR}/implot.cpp
     ${IMPLOT_DIR}/implot_items.cpp
-    # src/calculator.cpp
-    src/clock.cpp
-    src/mosquitto_client.cpp
-    src/poweroff.cpp
-    src/vibration_prediction.cpp
+    # src/additions/calculator.cpp
+    src/additions/clock.cpp
+    src/additions/poweroff.cpp
+    src/mqtt/mosquitto_client.cpp
+    src/mqtt/mosquitto_logs.cpp
+    src/mqtt/mosquitto_plots.cpp
+    src/prediction/vibration_prediction.cpp
+    src/prediction/vibration_settings.cpp
+    src/prediction/vibration_process_mqtt_msg.cpp
 )
 target_include_directories(app PRIVATE 
 
 ${CMAKE_SOURCE_DIR}/include
+${CMAKE_SOURCE_DIR}/include/additions
+${CMAKE_SOURCE_DIR}/include/mqtt
+${CMAKE_SOURCE_DIR}/include/prediction
 ${IMGUI_DIR} 
 ${IMGUI_BACKENDS}
 ${IMPLOT_DIR})

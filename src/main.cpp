@@ -268,12 +268,12 @@ int main(int, char **)
         ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.475f), ImGuiCond_Always);
         // Window size fits its content
         ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
-        mqtt.draw_deepsleep_intevral();
+        mqtt.draw_deepsleep_interval();
         ImGui::End();
 
         // ********************** 11) DEEP SLEEP - END **********************
 
-        // ********************** 12) VIBRATION PREDICTION CONIG - START **********************
+        // ********************** 12) VIBRATION PREDICTION CONFIG - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.642f), ImGuiCond_Always);

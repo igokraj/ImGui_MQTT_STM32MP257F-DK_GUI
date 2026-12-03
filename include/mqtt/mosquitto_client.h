@@ -46,7 +46,7 @@ public:
     void draw_history_received();
     void draw_history_published();
     void draw_subscriptions();
-    void draw_deepsleep_intevral();
+    void draw_deepsleep_interval();
     void draw_plot(const char *topic, const char *unit, PlotData &data);
     void draw_temp() 
     { 
