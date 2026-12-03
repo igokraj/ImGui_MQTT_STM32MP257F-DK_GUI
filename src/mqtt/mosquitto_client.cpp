@@ -10,6 +10,8 @@
 #include <implot.h>
 #include "vibration_prediction.h"
 
+// ************* CONSTRUCTOR AND DESTRUCTOR ***************
+
 MQTTClient::MQTTClient()
 {
     mosquitto_lib_init();
@@ -27,6 +29,32 @@ MQTTClient::~MQTTClient()
     mosquitto_destroy(mosq);
     mosquitto_lib_cleanup();
 }
+
+// ************* CONNECTION ***************
+
+bool MQTTClient::connect(const char *h, int p)
+{
+    host = h;
+    port = p;
+    last_attempt = std::chrono::steady_clock::now();
+    return mosquitto_connect(mosq, host.c_str(), port, 60) == MOSQ_ERR_SUCCESS;
+}
+
+void MQTTClient::poll()
+{
+    if (!connected)
+    {
+        auto now = std::chrono::steady_clock::now();
+        if (now - last_attempt > std::chrono::seconds(2))
+        {
+            last_attempt = now;
+            mosquitto_connect(mosq, host.c_str(), port, 60);
+        }
+    }
+    mosquitto_loop(mosq, 0, 1);
+}
+
+// ************* PUBLISH MESSAGES ***************
 
 bool MQTTClient::publish(const char *topic, const char *message, int qos, bool retain)
 {
@@ -63,27 +91,7 @@ bool MQTTClient::publish(const char *topic, const char *message, int qos, bool r
     return true;
 }
 
-bool MQTTClient::connect(const char *h, int p)
-{
-    host = h;
-    port = p;
-    last_attempt = std::chrono::steady_clock::now();
-    return mosquitto_connect(mosq, host.c_str(), port, 60) == MOSQ_ERR_SUCCESS;
-}
-
-void MQTTClient::poll()
-{
-    if (!connected)
-    {
-        auto now = std::chrono::steady_clock::now();
-        if (now - last_attempt > std::chrono::seconds(2))
-        {
-            last_attempt = now;
-            mosquitto_connect(mosq, host.c_str(), port, 60);
-        }
-    }
-    mosquitto_loop(mosq, 0, 1);
-}
+// ************* MQTT CALLBACKS ***************
 
 /* Callback called when the client receives a CONNACK message from the broker. */
 void MQTTClient::on_connect(struct mosquitto *mosq, void *obj, int reason_code)
@@ -144,13 +152,9 @@ void MQTTClient::on_message(struct mosquitto *mosq, void *obj, const struct mosq
     {
         self->p_->pass_payload(m.topic, m.payload);
     }
-    
-    // else if (m.topic == "home/preassure")
-    //     self->add_val(self->press_data, m.payload);
-    // else if (m.topic == "home/humidity")
-    //     self->add_val(self->hum_data, m.payload);
 }
 
+// ************* MQTT MANAGE WINDOW ***************
 
 void MQTTClient::draw()
 {
@@ -271,13 +275,6 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Publish");
 
-    // const char *topics_pub[] = {""};
-    // if (ImGui::Combo("Available topics##pub", &topic_pub_current, topics_pub, IM_COUNTOF(topics_pub)))
-    // {
-    //     snprintf(pub_topic, sizeof(pub_topic), "%s", topics_pub[topic_pub_current]);
-    // }
-
-    // ImGui::Text("You can also type your topic below");
     ImGui::InputText("Topic##pub", pub_topic, sizeof(pub_topic));
     ImGui::InputText("Message##pub", pub_message, sizeof(pub_message));
 
@@ -321,49 +318,8 @@ void MQTTClient::draw()
     }
 }
 
-// LOG WINDOW RECEIVED
-void MQTTClient::draw_history_received()
-{
+// ************* SUBSCRIBED TOPICS WINDOW ***************
 
-    if (ImGui::Button("Clear##rec"))
-    {
-        history_rec.clear();
-    }
-    ImGui::BeginChild("Received messages", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
-
-    for (const auto &m : history_rec)
-    {
-        ImGui::Text("[%s] %s : %s, QoS: %d", m.time.c_str(), m.topic.c_str(), m.payload.c_str(), m.qos);
-    }
-
-    if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
-        ImGui::SetScrollHereY(1.0f);
-
-    ImGui::EndChild();
-}
-
-// LOG WINDOW PUBLISHED
-void MQTTClient::draw_history_published()
-{
-
-    if (ImGui::Button("Clear##pub"))
-    {
-        history_pub.clear();
-    }
-    ImGui::BeginChild("Published messages", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
-
-    for (const auto &m : history_pub)
-    {
-        ImGui::Text("[%s] %s : %s, Retain: %s, QoS: %d", m.time.c_str(), m.topic.c_str(), m.payload.c_str(), m.retain ? "true" : "false", m.qos);
-    }
-
-    if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
-        ImGui::SetScrollHereY(1.0f);
-
-    ImGui::EndChild();
-}
-
-// WINDOW WITH THE SUBSCRIBED TOPICS
 void MQTTClient::draw_subscriptions()
 {
     for (size_t i = 0; i < sub_topics.size(); i++)
@@ -383,49 +339,9 @@ void MQTTClient::draw_subscriptions()
     }
 }
 
-// General function for plots
-void MQTTClient::draw_plot(const char *topic, const char *unit, PlotData &data)
-{
-    if (data.values.empty())
-    {
-        ImGui::Text("Waiting for data on %s...", topic);
-        return;
-    }
+// ************* DEEP SLEEP INTERVAL WINDOW ***************
 
-    ImGui::Text("Current: %.2f %s", data.values.back(), unit);
-
-    if (ImPlot::BeginPlot(topic, ImVec2(-1, -1), ImPlotFlags_NoLegend))
-    {
-        ImPlot::SetupAxes("Time", unit, ImPlotAxisFlags_AutoFit, ImPlotAxisFlags_AutoFit);
-        ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Time);
-        ImPlot::PlotLine(topic, data.times.data(), data.values.data(), (int)data.values.size());
-        ImPlot::EndPlot();
-    }
-}
-
-// General function for the collection of data
-void MQTTClient::add_val(PlotData &data, const std::string &payload)
-{
-    char *end;
-    double value = std::strtod(payload.c_str(), &end);
-    // If 'end' didn't move or there is text after the number -> not a number
-    if (end == payload.c_str() || *end != '\0')
-    {
-        return;
-    }
-
-    data.values.push_back(value);
-    data.times.push_back((double)std::time(nullptr));
-
-    // Keep only the last 100 values
-    if (data.values.size() > 100)
-    {
-        data.values.erase(data.values.begin());
-        data.times.erase(data.times.begin());
-    }
-}
-
-void MQTTClient::draw_deepsleep_intevral()
+void MQTTClient::draw_deepsleep_interval()
 {
     ImGui::SeparatorText("QoS and retain");
 
