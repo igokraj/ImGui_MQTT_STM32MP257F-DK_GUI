@@ -156,7 +156,7 @@ void Predict::draw_config_table()
 
 // ************* RESET MACHINE ***************
 
-// Clear the results of calibration, learning and prediction and settings
+// Clear the settings and results of calibration, learning and prediction and 
 void Predict::reset_machine(Machine &mach)
 {
     mach.config.min_noise_calibration_samples = 5;

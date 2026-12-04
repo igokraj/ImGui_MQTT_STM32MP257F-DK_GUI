@@ -1,30 +1,56 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
 #include "imgui_stdlib.h" // InputText for std::string
-#include "nlohmann/json.hpp"
+#include <vector>
 
-void Predict::process_sample(Machine &mach)
+
+void Predict::predicting(Machine &mach)
 {
 
-    switch (mach.state)
+    MonitoringResult &res = mach.monitoring;
+    BaseLineStats &base = mach.baseline;
+    MachineConfig &cfg = mach.config;
+
+
+    double rms = mach.esp32_sample.rms_total();
+    res.is_machine_running = rms > base.running_rms_threshold;
+
+    if (res.is_machine_running)
     {
-    case MachineState::CALIBRATION:
-        calibrate(mach);
-        break;
+        // calculate how much the current rms exceeds the healthy_rms
+        // and put it in a queue for averaging
+        res.health_index = rms / base.healthy_rms_mean;
+        res.recent_health_index_values.push_back(res.health_index);
 
-    case MachineState::LEARNING:
-        if (mach.baseline.start_learning)
+        // average the last "health_index_averaging_count" values
+        if ((int)res.recent_health_index_values.size() > cfg.health_index_averaging_count)
         {
-            learn(mach);
+            res.recent_health_index_values.pop_front();
         }
-        break;
 
-    case MachineState::PREDICTING:
-        // predict
-        break;
+        double sum = 0.0;
 
-    default:
-        break;
+        for (double value : res.recent_health_index_values)
+        {
+            sum += value;
+        }
+        res.health_index_averaged = sum / res.recent_health_index_values.size();
+
+        double now = get_time_s();
+        // min -> s
+        double interval_s = cfg.history_point_interval_min * 60.0;
+
+        // put the average health index in the history queue once 
+        // in a set period (cfg.history_point_interval_min)
+        if (res.health_index_history.empty() ||
+        now - res.health_index_history.back().time_s >= interval_s)
+        {
+            HealthIndexPoint point;
+            point.time_s = now;
+            point.health_index = res.health_index_averaged;
+            res.health_index_history.push_back(point);
+
+        }
     }
-}
 
+}

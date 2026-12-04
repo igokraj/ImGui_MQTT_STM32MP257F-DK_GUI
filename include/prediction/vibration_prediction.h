@@ -212,6 +212,9 @@ public:
     void start_learning(Machine &mach);
     void learn(Machine &mach);
 
+    // Predicting
+    void predicting(Machine &mach);
+
     // Reset
     void reset_machine(Machine &mach);
 
