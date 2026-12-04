@@ -4,7 +4,9 @@
 #include <vector>
 
 
-void Predict::predicting(Machine &mach)
+
+
+void Predict::monitor(Machine &mach)
 {
 
     MonitoringResult &res = mach.monitoring;
@@ -36,6 +38,9 @@ void Predict::predicting(Machine &mach)
         }
         res.health_index_averaged = sum / res.recent_health_index_values.size();
 
+        // return state of the machine based on the value above
+        res.health_status = give_machine_state(res.health_index_averaged, cfg);
+
         double now = get_time_s();
         // min -> s
         double interval_s = cfg.history_point_interval_min * 60.0;
@@ -53,4 +58,21 @@ void Predict::predicting(Machine &mach)
         }
     }
 
+}
+
+// return machine state based on average health_index in the monitor(...) function
+HealthStatus Predict::give_machine_state(double average, MachineConfig &cfg)
+{
+    if (average >= cfg.alarm_health_index)
+    {
+        return HealthStatus::ALARM;
+    }
+    else if (average >= cfg.warning_health_index)
+    {
+        return HealthStatus::WARNING;
+    }
+    else
+    {
+        return HealthStatus::NORMAL;
+    }
 }

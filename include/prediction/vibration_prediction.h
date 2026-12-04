@@ -212,8 +212,9 @@ public:
     void start_learning(Machine &mach);
     void learn(Machine &mach);
 
-    // Predicting
-    void predicting(Machine &mach);
+    // Monitor
+    void monitor(Machine &mach);
+    HealthStatus give_machine_state(double average, MachineConfig &cfg);
 
     // Reset
     void reset_machine(Machine &mach);

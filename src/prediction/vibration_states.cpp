@@ -20,7 +20,7 @@ void Predict::process_sample(Machine &mach)
         break;
 
     case MachineState::PREDICTING:
-        // predict
+        monitor(mach);
         break;
 
     default:
