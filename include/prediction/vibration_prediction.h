@@ -218,8 +218,9 @@ public:
     void monitor(Machine &mach);
     HealthStatus give_machine_state(double average, MachineConfig &cfg);
 
-    // Predict
-    double prediction(const std::deque<HealthIndexPoint> &history);
+    // Linear regression function
+    double linear_regression(const std::deque<HealthIndexPoint> &history);
+    double predict_days_left(HealthStatus predict_state, double a, Machine &mach);
 
     // Reset
     void reset_machine(Machine &mach);

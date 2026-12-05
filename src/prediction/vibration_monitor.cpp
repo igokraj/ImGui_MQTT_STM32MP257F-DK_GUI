@@ -3,9 +3,6 @@
 #include "imgui_stdlib.h" // InputText for std::string
 #include <vector>
 
-
-
-
 void Predict::monitor(Machine &mach)
 {
 
@@ -13,24 +10,22 @@ void Predict::monitor(Machine &mach)
     BaseLineStats &base = mach.baseline;
     MachineConfig &cfg = mach.config;
 
-
     double rms = mach.esp32_sample.rms_total();
     res.is_machine_running = rms > base.running_rms_threshold;
 
-    
     if (res.is_machine_running)
     {
         // calculate how much the current rms exceeds the healthy_rms
         // and put it in a queue for averaging
         res.health_index = rms / base.healthy_rms_mean;
         res.recent_health_index_values.push_back(res.health_index);
-        
+
         // average the last "health_index_averaging_count" values
         if ((int)res.recent_health_index_values.size() > cfg.health_index_averaging_count)
         {
             res.recent_health_index_values.pop_front();
         }
-        
+
         double sum = 0.0;
 
         for (double value : res.recent_health_index_values)
@@ -51,24 +46,29 @@ void Predict::monitor(Machine &mach)
         // required points to start prediction
         int points_in_window = (int)(cfg.slope_time_measurement_h * 60 / cfg.history_point_interval_min);
 
-        // put the average health index in the history queue once 
+        // put the average health index in the history queue once
         // in a set period (cfg.history_point_interval_min)
         if (res.health_index_history.empty() ||
-        now - res.health_index_history.back().time_s >= point_interval_s)
+            now - res.health_index_history.back().time_s >= point_interval_s)
         {
             HealthIndexPoint point;
             point.time_s = now;
             point.health_index = res.health_index_averaged;
             res.health_index_history.push_back(point);
 
+            // keep only the points from the slope window (at least 2 for the line)
+            while ((int)res.health_index_history.size() > points_in_window &&
+                   res.health_index_history.size() > 2)
+            {
+                res.health_index_history.pop_front();
+            }
+
             if ((int)res.health_index_history.size() >= points_in_window)
             {
                 res.start_prediction = true;
             }
         }
-    
     }
-
 }
 
 // return machine state based on average health_index in the monitor(...) function
@@ -88,7 +88,7 @@ HealthStatus Predict::give_machine_state(double average, MachineConfig &cfg)
     }
 }
 
-double Predict::prediction(const std::deque<HealthIndexPoint> &history)
+double Predict::linear_regression(const std::deque<HealthIndexPoint> &history)
 {
     int n = (int)history.size();
 
@@ -101,12 +101,12 @@ double Predict::prediction(const std::deque<HealthIndexPoint> &history)
     // linear regression formula
     // a = (n·Σxy − Σx·Σy) / (n·Σx² − (Σx)²)
     // y -> health_index
-    // x -> time_s  
+    // x -> time_s
 
     double sum_x = 0.0, sum_y = 0.0, sum_xy = 0.0, sum_x2 = 0.0;
 
     double t0 = history.front().time_s;
-    
+
     for (const HealthIndexPoint &p : history)
     {
         double x = (p.time_s - t0) / 3600.0;
@@ -124,4 +124,34 @@ double Predict::prediction(const std::deque<HealthIndexPoint> &history)
     return a;
 }
 
+// return days left either for warning or alarm status based on the linear
+// regression function slope
+double Predict::predict_days_left(HealthStatus predict_state, double a, Machine &mach)
+{
+    MachineConfig &cfg = mach.config;
+    MonitoringResult &res = mach.monitoring;
 
+    // time = (threshold - current) / a
+    // a -> health_index growth per hour
+
+    // choose the threshold
+    double threshold = (predict_state == HealthStatus::ALARM)
+                           ? cfg.alarm_health_index
+                           : cfg.warning_health_index;
+
+    double current = res.health_index_averaged;
+    if (current >= threshold)
+    {
+        return 0.0;
+    }
+
+    if (a <= 0.0)
+    {
+        return -1.0;
+    }
+
+    double hours_left = (threshold - current) / a;
+
+    // return number of days left
+    return hours_left / 24.0; 
+}
