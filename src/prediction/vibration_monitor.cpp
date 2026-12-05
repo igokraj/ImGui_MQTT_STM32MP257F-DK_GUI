@@ -17,19 +17,20 @@ void Predict::monitor(Machine &mach)
     double rms = mach.esp32_sample.rms_total();
     res.is_machine_running = rms > base.running_rms_threshold;
 
+    
     if (res.is_machine_running)
     {
         // calculate how much the current rms exceeds the healthy_rms
         // and put it in a queue for averaging
         res.health_index = rms / base.healthy_rms_mean;
         res.recent_health_index_values.push_back(res.health_index);
-
+        
         // average the last "health_index_averaging_count" values
         if ((int)res.recent_health_index_values.size() > cfg.health_index_averaging_count)
         {
             res.recent_health_index_values.pop_front();
         }
-
+        
         double sum = 0.0;
 
         for (double value : res.recent_health_index_values)
@@ -43,19 +44,29 @@ void Predict::monitor(Machine &mach)
 
         double now = get_time_s();
         // min -> s
-        double interval_s = cfg.history_point_interval_min * 60.0;
+        double point_interval_s = cfg.history_point_interval_min * 60.0;
+        // h -> s
+        double slope_interval_s = cfg.slope_time_measurement_h * 3600.0;
+
+        // required points to start prediction
+        int points_in_window = (int)(cfg.slope_time_measurement_h * 60 / cfg.history_point_interval_min);
 
         // put the average health index in the history queue once 
         // in a set period (cfg.history_point_interval_min)
         if (res.health_index_history.empty() ||
-        now - res.health_index_history.back().time_s >= interval_s)
+        now - res.health_index_history.back().time_s >= point_interval_s)
         {
             HealthIndexPoint point;
             point.time_s = now;
             point.health_index = res.health_index_averaged;
             res.health_index_history.push_back(point);
 
+            if ((int)res.health_index_history.size() >= points_in_window)
+            {
+                res.start_prediction = true;
+            }
         }
+    
     }
 
 }
@@ -76,3 +87,41 @@ HealthStatus Predict::give_machine_state(double average, MachineConfig &cfg)
         return HealthStatus::NORMAL;
     }
 }
+
+double Predict::prediction(const std::deque<HealthIndexPoint> &history)
+{
+    int n = (int)history.size();
+
+    // at least 2 points are needed for a line
+    if (n < 2)
+    {
+        return 0.0;
+    }
+
+    // linear regression formula
+    // a = (n·Σxy − Σx·Σy) / (n·Σx² − (Σx)²)
+    // y -> health_index
+    // x -> time_s  
+
+    double sum_x = 0.0, sum_y = 0.0, sum_xy = 0.0, sum_x2 = 0.0;
+
+    double t0 = history.front().time_s;
+    
+    for (const HealthIndexPoint &p : history)
+    {
+        double x = (p.time_s - t0) / 3600.0;
+        double y = p.health_index;
+
+        sum_x += x;
+        sum_y += y;
+        sum_xy += x * y;
+        sum_x2 += x * x;
+    }
+
+    // a -> function slope
+    double a = (n * sum_xy - sum_x * sum_y) / (n * sum_x2 - sum_x * sum_x);
+
+    return a;
+}
+
+

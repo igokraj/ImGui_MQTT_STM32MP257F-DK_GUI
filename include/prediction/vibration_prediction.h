@@ -120,12 +120,13 @@ struct MachineConfig
     // Monitoring - calculations
     int health_index_averaging_count = 5; // how many values are averaged
     int trend_point_count = 5;            // how many last points are used for the trend
-    int min_points_for_prediction = 15;   // how many points are needed to start the prediction
 
     // Monitoring - limits
     double warning_health_index = 1.5;        // vibration 1.5x higher than healthy -> warning
     double alarm_health_index = 2.5;          // vibration 2.5x higher than healthy -> alarm
     double history_point_interval_min = 60.0; // one history point per this many minutes
+    double slope_time_measurement_h = 24.0;
+
 };
 
 // Learning results (healthy machine baseline)
@@ -161,7 +162,8 @@ struct MonitoringResult
     double health_index_averaged = 0.0; // average of the last few values
     HealthStatus health_status = HealthStatus::UNKNOWN;
 
-    double health_index_growth_per_day = 0.0; // slope of the trend line
+    bool start_prediction = false; // flag set after 15 element in the health_index_history
+    double health_index_growth = 0.0; // slope of the trend line
     double remaining_useful_life_days = -1.0; // -1 = not enough data yet
 
     std::deque<double> recent_health_index_values;     // used for averaging
@@ -215,6 +217,9 @@ public:
     // Monitor
     void monitor(Machine &mach);
     HealthStatus give_machine_state(double average, MachineConfig &cfg);
+
+    // Predict
+    double prediction(const std::deque<HealthIndexPoint> &history);
 
     // Reset
     void reset_machine(Machine &mach);

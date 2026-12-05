@@ -28,8 +28,6 @@ void Predict::give_machine_data(Machine &mach)
     ImGui::SetItemTooltip("How many last health index values are averaged.\nMore = smoother, but slower to react.");
     ImGui::InputInt("Trend points", &cfg.trend_point_count, 0);
     ImGui::SetItemTooltip("How many last history points are used to calculate the trend.");
-    ImGui::InputInt("Min points for prediction", &cfg.min_points_for_prediction, 0);
-    ImGui::SetItemTooltip("How many history points are needed before the remaining life is predicted.");
     ImGui::InputDouble("History interval [min]", &cfg.history_point_interval_min, 0.0, 0.0, "%.1f");
     ImGui::SetItemTooltip("One point is saved to the history every this many minutes.");
 
@@ -61,8 +59,6 @@ void Predict::give_machine_data(Machine &mach)
         cfg.health_index_averaging_count = 1;
     if (cfg.trend_point_count < 1)
         cfg.trend_point_count = 1;
-    if (cfg.min_points_for_prediction < 1)
-        cfg.min_points_for_prediction = 1;
     if (cfg.history_point_interval_min < 1.0)
         cfg.history_point_interval_min = 1.0;
 }
@@ -165,7 +161,6 @@ void Predict::reset_machine(Machine &mach)
     mach.config.min_learning_time_h = 1.0;
     mach.config.health_index_averaging_count = 5; 
     mach.config.trend_point_count = 5;            
-    mach.config.min_points_for_prediction = 15;   
     mach.config.warning_health_index = 1.5;        
     mach.config.alarm_health_index = 2.5;          
     mach.config.history_point_interval_min = 60.0; 
