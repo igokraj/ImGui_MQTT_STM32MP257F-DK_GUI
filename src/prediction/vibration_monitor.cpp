@@ -1,5 +1,6 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
+#include "implot.h"
 #include "imgui_stdlib.h" // InputText for std::string
 #include <vector>
 
@@ -126,7 +127,7 @@ double Predict::linear_regression(const std::deque<HealthIndexPoint> &history)
 
 // return days left either for warning or alarm status based on the linear
 // regression function slope
-double Predict::predict_days_left(HealthStatus predict_state, double a, Machine &mach)
+PredictionResult Predict::predict_days_left(double a, Machine &mach)
 {
     MachineConfig &cfg = mach.config;
     MonitoringResult &res = mach.monitoring;
@@ -134,24 +135,99 @@ double Predict::predict_days_left(HealthStatus predict_state, double a, Machine 
     // time = (threshold - current) / a
     // a -> health_index growth per hour
 
-    // choose the threshold
-    double threshold = (predict_state == HealthStatus::ALARM)
-                           ? cfg.alarm_health_index
-                           : cfg.warning_health_index;
+    PredictionResult days;
 
     double current = res.health_index_averaged;
-    if (current >= threshold)
-    {
-        return 0.0;
-    }
 
+    // health_index is not growing -> no threshold will be reached
     if (a <= 0.0)
     {
-        return -1.0;
+        return days;
     }
 
-    double hours_left = (threshold - current) / a;
+    if (current >= cfg.warning_health_index)
+        days.days_left_warning = 0.0;
+    else
+        days.days_left_warning = ((cfg.warning_health_index - current) / a) / 24.0;
 
-    // return number of days left
-    return hours_left / 24.0; 
+    if (current >= cfg.alarm_health_index)
+        days.days_left_alarm = 0.0;
+    else
+        days.days_left_alarm = ((cfg.alarm_health_index - current) / a) / 24.0;
+
+    return days;
+}
+
+void Predict::draw_prediction_plot(Machine &mach)
+{
+    MachineConfig &cfg = mach.config;
+    MonitoringResult &res = mach.monitoring;
+
+    if (ImPlot::BeginPlot("Prediction"))
+    {
+
+        // draw threshold lines (alarm and warning)
+
+        ImPlot::SetupAxes("Time [h]", "Health index");
+
+        ImPlotSpec threshold_spec;
+        threshold_spec.Flags = ImPlotInfLinesFlags_Horizontal;
+
+        threshold_spec.LineColor = ImVec4(1.0f, 0.5f, 0.0f, 1.0f); // orange
+        ImPlot::PlotInfLines("WARNING", &cfg.warning_health_index, 1, threshold_spec);
+
+        threshold_spec.LineColor = ImVec4(1.0f, 0.0f, 0.0f, 1.0f); // red
+        ImPlot::PlotInfLines("ALARM", &cfg.alarm_health_index, 1, threshold_spec);
+
+        if (res.health_index_history.size() >= 2)
+        {
+            std::vector<double> xs, ys;
+            double t0 = res.health_index_history.front().time_s;
+
+            for (const HealthIndexPoint &p : res.health_index_history)
+            {
+                // s -> h
+                xs.push_back((p.time_s - t0) / 3600);
+                ys.push_back(p.health_index);
+            }
+
+            ImPlot::PlotScatter("History", xs.data(), ys.data(), (int)xs.size());
+
+            double a = res.health_index_growth;
+
+            double mean_x, mean_y;
+
+            for (size_t k = 0; k < xs.size(); k++)
+            {
+                mean_x += xs[k];
+                mean_y += ys[k];
+            }
+
+            mean_x /= xs.size();
+            mean_y /= ys.size();
+
+            // y = ax + b
+            double b = mean_y - a * mean_x;
+
+            // end of the line at the alarm threshold
+            double x_end = xs.back();
+            if (a > 0.0)
+            {
+                x_end = (cfg.alarm_health_index - b) / a;
+            }
+
+            double line_x[2] = {0.0, x_end};
+
+            // y = a * 0 + b = b -> beginning
+            double line_y[2] = {b, a * x_end + b};
+
+            // draw trend line
+            ImPlotSpec trend_spec;
+
+            threshold_spec.LineColor = ImVec4(0.2f, 0.6f, 1.0f, 1.0f); // blue 
+            ImPlot::PlotLine("Trend", line_x, line_y, 2, trend_spec);
+        }
+
+        ImPlot::EndPlot();
+    }
 }

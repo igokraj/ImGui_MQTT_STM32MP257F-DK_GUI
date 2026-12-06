@@ -128,6 +128,17 @@ void Predict::draw_config_table()
                     break;
                 }
 
+                case MachineState::PREDICTING:
+                {
+                    PredictionResult &d = machines[i].days;
+
+                    ImGui::Text("Days left to warning threshold: %1.f", d.days_left_warning);
+                    ImGui::Text("Days left to alarm threshold: %1.f", d.days_left_alarm);
+
+                    draw_prediction_plot(machines[i]);
+                    break;
+                }
+
                 default:
                     break;
                 }
@@ -152,18 +163,18 @@ void Predict::draw_config_table()
 
 // ************* RESET MACHINE ***************
 
-// Clear the settings and results of calibration, learning and prediction and 
+// Clear the settings and results of calibration, learning and prediction and
 void Predict::reset_machine(Machine &mach)
 {
     mach.config.min_noise_calibration_samples = 5;
     mach.config.running_threshold_multiplier = 3.0;
     mach.config.min_learning_measurements = 30;
     mach.config.min_learning_time_h = 1.0;
-    mach.config.health_index_averaging_count = 5; 
-    mach.config.trend_point_count = 5;            
-    mach.config.warning_health_index = 1.5;        
-    mach.config.alarm_health_index = 2.5;          
-    mach.config.history_point_interval_min = 60.0; 
+    mach.config.health_index_averaging_count = 5;
+    mach.config.trend_point_count = 5;
+    mach.config.warning_health_index = 1.5;
+    mach.config.alarm_health_index = 2.5;
+    mach.config.history_point_interval_min = 60.0;
     mach.baseline = BaseLineStats{};
     mach.monitoring = MonitoringResult{};
     mach.state = MachineState::IDLE;

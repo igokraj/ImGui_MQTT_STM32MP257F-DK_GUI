@@ -164,10 +164,15 @@ struct MonitoringResult
 
     bool start_prediction = false; // flag set after 15 element in the health_index_history
     double health_index_growth = 0.0; // slope of the trend line
-    double remaining_useful_life_days = -1.0; // -1 = not enough data yet
 
     std::deque<double> recent_health_index_values;     // used for averaging
     std::deque<HealthIndexPoint> health_index_history; // used for the trend
+};
+
+struct PredictionResult
+{
+    double days_left_warning = -1.0;   // -1 = threshold will not be reached
+    double days_left_alarm = -1.0;
 };
 
 struct Machine
@@ -177,6 +182,7 @@ struct Machine
     MonitoringResult monitoring;
     MachineState state = MachineState::IDLE;
     VibrationSample_received esp32_sample;
+    PredictionResult days;
 };
 
 class Predict
@@ -220,10 +226,13 @@ public:
 
     // Linear regression function
     double linear_regression(const std::deque<HealthIndexPoint> &history);
-    double predict_days_left(HealthStatus predict_state, double a, Machine &mach);
+    PredictionResult predict_days_left(double a, Machine &mach);
 
     // Reset
     void reset_machine(Machine &mach);
+
+    // Prediction plot
+    void draw_prediction_plot(Machine &mach);
 
 private:
     static const int machine_count = 3;

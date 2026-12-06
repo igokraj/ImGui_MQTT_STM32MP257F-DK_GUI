@@ -295,6 +295,7 @@ int main(int, char **)
 
         // ********************** 13) CALCULATOR - END **********************
 
+
         // Hand cursor over every clickable widget
         if (ImGui::IsAnyItemHovered() && ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow)
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);

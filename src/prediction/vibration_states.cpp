@@ -20,7 +20,17 @@ void Predict::process_sample(Machine &mach)
         break;
 
     case MachineState::PREDICTING:
+    
         monitor(mach);
+
+        if (mach.monitoring.start_prediction)
+        {
+            MonitoringResult &res = mach.monitoring;
+            res.health_index_growth = linear_regression(res.health_index_history);
+            mach.days = predict_days_left(res.health_index_growth, mach);
+
+        }
+
         break;
 
     default:
