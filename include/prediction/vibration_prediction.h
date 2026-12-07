@@ -5,6 +5,7 @@
 #include <deque>
 #include <vector>
 #include <chrono>
+#include <algorithm>
 #include "math.h"
 
 enum class MachineState : std::uint8_t
@@ -23,7 +24,7 @@ enum class HealthStatus : std::uint8_t
     ALARM,
 };
 
-// get current time in secons
+// get current time in seconds
 static double get_time_s()
 {
     auto duration = std::chrono::duration<double>(
@@ -44,15 +45,15 @@ struct VibrationSample_received
         return std::sqrt(rms[0] * rms[0] + rms[1] * rms[1] + rms[2] * rms[2]);
     }
 
-    // double crest_max() const
-    // {
-    //     return std::max({crest[0], crest[1], crest[2]});
-    // }
+    double crest_max() const
+    {
+        return std::max({crest[0], crest[1], crest[2]});
+    }
 
-    // double kurt_max() const
-    // {
-    //     return std::max({kurt[0], kurt[1], kurt[2]});
-    // }
+    double kurt_max() const
+    {
+        return std::max({kurt[0], kurt[1], kurt[2]});
+    }
 };
 
 /* Collects measurements of one value (e.g. RMS) and calculates their
@@ -134,7 +135,7 @@ struct MachineConfig
     double warning_health_index = 1.5;        // vibration 1.5x higher than healthy -> warning
     double alarm_health_index = 2.5;          // vibration 2.5x higher than healthy -> alarm
     double history_point_interval_min = 60.0; // one history point per this many minutes
-    double slope_time_measurement_h = 24.0;   // one slope measurement per this many hours
+    double slope_time_measurement_h = 24.0;   // trend window: last this many hours are used for the slope
 };
 
 // Learning results (healthy machine baseline)
@@ -146,10 +147,14 @@ struct BaseLineStats
     double running_rms_threshold = 0.0; // RMS above this -> machine is running
 
     RunningStatistics healthy_rms; // RMS of the healthy machine while running
+    RunningStatistics healthy_crest; // crest of the healthy machine while running
+    RunningStatistics healthy_kurt; // kurtosis of the healthy machine while running
 
     double healthy_rms_mean = 0.0; // mean RMS of the healthy machine (result of learning)
+    double healthy_crest_mean = 0.0; // mean crest of the healthy machine (result of learning)
+    double healthy_kurt_mean = 0.0; // mean kurtosis of the healthy machine (result of learning)
 
-    double phase_start_time_s = 0.0; // start time of the current calibration, learning phase
+    double phase_start_time_s = 0.0; // start time of the current calibration or learning phase
 
     bool calibrating_finished = false; // flag set when calibrating is finished
     bool start_learning = false;       // flag set when machine is running and system is ready to learn
@@ -169,7 +174,7 @@ struct MonitoringResult
     double health_index_averaged = 0.0; // average of the last few values
     HealthStatus health_status = HealthStatus::UNKNOWN;
 
-    bool start_prediction = false;    // flag set after 15 element in the health_index_history
+    bool start_prediction = false;    // flag set when the history holds enough points for the trend window
     double health_index_growth = 0.0; // slope of the trend line
 
     std::deque<double> recent_health_index_values;     // used for averaging
@@ -216,12 +221,12 @@ public:
     void give_machine_data(Machine &mach);
     void draw_config_table();
 
-    // Receive message form the vibration sensor
+    // Receive message from the vibration sensor
     void pass_payload(const std::string &topic, const std::string &payload);
     void break_json(const std::string &msg, Machine &mach);
     void process_sample(Machine &mach);
 
-    // Calibartion
+    // Calibration
     void start_calibration(Machine &mach);
     void calibrate(Machine &mach);
 

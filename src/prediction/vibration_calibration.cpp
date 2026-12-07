@@ -3,12 +3,11 @@
 #include "imgui_stdlib.h" // InputText for std::string
 #include "nlohmann/json.hpp"
 
-
-
 // function called by user by pressing the button
 void Predict::start_calibration(Machine &mach)
 {
     mach.baseline.standstill_rms.reset();
+
     mach.baseline.phase_start_time_s = get_time_s();
     mach.baseline.calibrating_finished = false;
     mach.baseline.learning_finished = false;
@@ -25,7 +24,9 @@ void Predict::calibrate(Machine &mach)
 
     if (base.standstill_rms.sample_count() >= cfg.min_noise_calibration_samples)
     {
+        // look at the rms_threshold only to check if the machine is running 
         base.running_rms_threshold = base.standstill_rms.mean() * cfg.running_threshold_multiplier;
+    
         base.phase_start_time_s = get_time_s();
         mach.baseline.calibrating_finished = true;
         mach.state = MachineState::LEARNING;

@@ -12,6 +12,7 @@ void Predict::monitor(Machine &mach)
     MachineConfig &cfg = mach.config;
 
     double rms = mach.esp32_sample.rms_total();
+
     res.is_machine_running = rms > base.running_rms_threshold;
 
     if (res.is_machine_running)
