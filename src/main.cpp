@@ -273,7 +273,7 @@ int main(int, char **)
 
         // ********************** 11) DEEP SLEEP - END **********************
 
-        // ********************** 12) VIBRATION PREDICTION CONFIG - START **********************
+        // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.642f), ImGuiCond_Always);
@@ -281,7 +281,7 @@ int main(int, char **)
         pred.draw_config_table();
         ImGui::End();
 
-        // ********************** 12) VIBRATION PREDICTION CONFIG - END **********************
+        // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - END **********************
 
         // ********************** 13) CALCULATOR - START **********************
 

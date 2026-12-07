@@ -27,7 +27,7 @@ enum class HealthStatus : std::uint8_t
 static double get_time_s()
 {
     auto duration = std::chrono::duration<double>(
-    std::chrono::steady_clock::now().time_since_epoch());
+        std::chrono::steady_clock::now().time_since_epoch());
     return duration.count();
 }
 
@@ -43,6 +43,16 @@ struct VibrationSample_received
     {
         return std::sqrt(rms[0] * rms[0] + rms[1] * rms[1] + rms[2] * rms[2]);
     }
+
+    // double crest_max() const
+    // {
+    //     return std::max({crest[0], crest[1], crest[2]});
+    // }
+
+    // double kurt_max() const
+    // {
+    //     return std::max({kurt[0], kurt[1], kurt[2]});
+    // }
 };
 
 /* Collects measurements of one value (e.g. RMS) and calculates their
@@ -119,14 +129,12 @@ struct MachineConfig
 
     // Monitoring - calculations
     int health_index_averaging_count = 5; // how many values are averaged
-    int trend_point_count = 5;            // how many last points are used for the trend
 
     // Monitoring - limits
     double warning_health_index = 1.5;        // vibration 1.5x higher than healthy -> warning
     double alarm_health_index = 2.5;          // vibration 2.5x higher than healthy -> alarm
     double history_point_interval_min = 60.0; // one history point per this many minutes
-    double slope_time_measurement_h = 24.0;
-
+    double slope_time_measurement_h = 24.0;   // one slope measurement per this many hours
 };
 
 // Learning results (healthy machine baseline)
@@ -144,9 +152,8 @@ struct BaseLineStats
     double phase_start_time_s = 0.0; // start time of the current calibration, learning phase
 
     bool calibrating_finished = false; // flag set when calibrating is finished
-    bool start_learning = false; // flag set when machine is running and system is ready to learn
-    bool learning_finished = false; // flag set when learning is finished
-
+    bool start_learning = false;       // flag set when machine is running and system is ready to learn
+    bool learning_finished = false;    // flag set when learning is finished
 };
 
 struct HealthIndexPoint
@@ -162,7 +169,7 @@ struct MonitoringResult
     double health_index_averaged = 0.0; // average of the last few values
     HealthStatus health_status = HealthStatus::UNKNOWN;
 
-    bool start_prediction = false; // flag set after 15 element in the health_index_history
+    bool start_prediction = false;    // flag set after 15 element in the health_index_history
     double health_index_growth = 0.0; // slope of the trend line
 
     std::deque<double> recent_health_index_values;     // used for averaging
@@ -171,7 +178,7 @@ struct MonitoringResult
 
 struct PredictionResult
 {
-    double days_left_warning = -1.0;   // -1 = threshold will not be reached
+    double days_left_warning = -1.0; // -1 = threshold will not be reached
     double days_left_alarm = -1.0;
 };
 
@@ -192,14 +199,16 @@ public:
     // Starting names and topics of the machines
     Predict()
     {
-        machines[0].config.machine_ID = "1";
-        machines[0].config.machine_topic = "machine/ID01/vib";
+        for (int i = 0; i < machine_count; i++)
+        {
 
-        machines[1].config.machine_ID = "2";
-        machines[1].config.machine_topic = "machine/ID02/vib";
+            int id = i + 1;
+            machines[i].config.machine_ID = std::to_string(id);
 
-        machines[2].config.machine_ID = "3";
-        machines[2].config.machine_topic = "machine/ID03/vib";
+            char topic[32];
+            snprintf(topic, sizeof(topic), "machine/ID0%d/vib", id);
+            machines[i].config.machine_topic = topic;
+        }
     }
     ~Predict() = default;
 
@@ -207,12 +216,12 @@ public:
     void give_machine_data(Machine &mach);
     void draw_config_table();
 
-    // Receive message form the vibration sensor 
+    // Receive message form the vibration sensor
     void pass_payload(const std::string &topic, const std::string &payload);
     void break_json(const std::string &msg, Machine &mach);
     void process_sample(Machine &mach);
 
-    // Calibartion 
+    // Calibartion
     void start_calibration(Machine &mach);
     void calibrate(Machine &mach);
 

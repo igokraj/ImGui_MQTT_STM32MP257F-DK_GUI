@@ -14,27 +14,35 @@ void Predict::give_machine_data(Machine &mach)
     ImGui::SeparatorText("Standstill calibration");
     ImGui::InputInt("Calibration samples", &cfg.min_noise_calibration_samples, 0);
     ImGui::SetItemTooltip("How many measurements to take while the machine is stopped.\nThis gives the background noise level.");
+
     ImGui::InputDouble("Running threshold [x noise]", &cfg.running_threshold_multiplier, 0.0, 0.0, "%.2f");
     ImGui::SetItemTooltip("How many times stronger than the noise the vibration must be\nto treat the machine as running.");
 
     ImGui::SeparatorText("Learning");
     ImGui::InputInt("Min measurements", &cfg.min_learning_measurements, 0);
     ImGui::SetItemTooltip("Minimum number of measurements of the healthy, running machine\nneeded to finish learning.");
+
     ImGui::InputDouble("Min learning time [h]", &cfg.min_learning_time_h, 0.0, 0.0, "%.1f");
     ImGui::SetItemTooltip("Minimum time of learning how the healthy machine vibrates.");
 
     ImGui::SeparatorText("Monitoring");
     ImGui::InputInt("Averaging count", &cfg.health_index_averaging_count, 0);
     ImGui::SetItemTooltip("How many last health index values are averaged.\nMore = smoother, but slower to react.");
-    ImGui::InputInt("Trend points", &cfg.trend_point_count, 0);
-    ImGui::SetItemTooltip("How many last history points are used to calculate the trend.");
+
     ImGui::InputDouble("History interval [min]", &cfg.history_point_interval_min, 0.0, 0.0, "%.1f");
     ImGui::SetItemTooltip("One point is saved to the history every this many minutes.");
 
+    ImGui::InputDouble("Trend window [h]", &cfg.slope_time_measurement_h, 0.0, 0.0, "%.2f");
+    ImGui::SetItemTooltip("How many last hours of the history are used to calculate the trend.\nMust hold at least 2 history points.");
+
+    // calculated from the two values above
+    int points_in_window = (int)(cfg.slope_time_measurement_h * 60.0 / cfg.history_point_interval_min);
+    ImGui::Text("Points in trend window: %d", points_in_window);
+
     ImGui::SeparatorText("Limits");
     ImGui::InputDouble("Warning health index", &cfg.warning_health_index, 0.0, 0.0, "%.2f");
-
     ImGui::SetItemTooltip("Warning when the vibration is this many times higher than for the healthy machine.");
+
     ImGui::InputDouble("Alarm health index", &cfg.alarm_health_index, 0.0, 0.0, "%.2f");
     ImGui::SetItemTooltip("Alarm when the vibration is this many times higher than for the healthy machine.");
 
@@ -55,10 +63,13 @@ void Predict::give_machine_data(Machine &mach)
         cfg.min_learning_measurements = 1;
     if (cfg.min_learning_time_h < 1.0)
         cfg.min_learning_time_h = 1.0;
+
+    // Trend window must be at least 2 history points
+    if (cfg.slope_time_measurement_h < 2.0 * cfg.history_point_interval_min / 60)
+        cfg.slope_time_measurement_h = 2.0 * cfg.history_point_interval_min / 60;
+
     if (cfg.health_index_averaging_count < 1)
         cfg.health_index_averaging_count = 1;
-    if (cfg.trend_point_count < 1)
-        cfg.trend_point_count = 1;
     if (cfg.history_point_interval_min < 1.0)
         cfg.history_point_interval_min = 1.0;
 }
@@ -171,9 +182,9 @@ void Predict::reset_machine(Machine &mach)
     mach.config.min_learning_measurements = 30;
     mach.config.min_learning_time_h = 1.0;
     mach.config.health_index_averaging_count = 5;
-    mach.config.trend_point_count = 5;
     mach.config.warning_health_index = 1.5;
     mach.config.alarm_health_index = 2.5;
+    mach.config.slope_time_measurement_h = 24.0;
     mach.config.history_point_interval_min = 60.0;
     mach.baseline = BaseLineStats{};
     mach.monitoring = MonitoringResult{};
