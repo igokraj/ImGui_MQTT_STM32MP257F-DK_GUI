@@ -266,8 +266,8 @@ int main(int, char **)
         // ********************** 11) DEEP SLEEP - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.475f), ImGuiCond_Always);
-        // Window size fits its content
-        ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.150f), ImGuiCond_Always);
+        ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_deepsleep_interval();
         ImGui::End();
 

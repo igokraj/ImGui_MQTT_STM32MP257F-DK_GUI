@@ -244,8 +244,8 @@ void MQTTClient::draw()
     // Draw a status diode which blinks once a message is delivered
     ImVec2 min = ImGui::GetItemRectMin();
     ImVec2 max = ImGui::GetItemRectMax();
-    float radius = 15.0f;
-    float padding = 10.0f;
+    float radius = ImGui::GetTextLineHeight() * 0.5;
+    float padding = ImGui::GetStyle().ItemSpacing.x;
     ImVec2 center = ImVec2(max.x + padding + radius, (min.y + max.y) * 0.5f);
 
     if (connected)
