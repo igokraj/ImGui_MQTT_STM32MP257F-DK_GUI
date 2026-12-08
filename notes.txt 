@@ -6,3 +6,28 @@ while true; do
   mosquitto_pub -h localhost -t home/humidity -m "$(awk -v r=$RANDOM 'BEGIN{printf "%.1f", 40 + r/32767*20}')"
   sleep 1
   done
+
+
+  Komedna do testowania:
+
+  PHASE_FILE=$(mktemp); echo stop > "$PHASE_FILE"
+(
+  t=0
+  while true; do
+    case $(cat "$PHASE_FILE") in
+      stop)    base=0.05 ;;
+      healthy) base=1.0 ;;
+      wear)    t=$((t+1)); base=$(awk -v t=$t 'BEGIN{print 1.0 + t*0.005}') ;;
+      end)     break ;;
+    esac
+    read x y z <<< $(awk -v b=$base -v s=$RANDOM 'BEGIN{srand(s); for(i=0;i<3;i++) printf "%.4f ", b/sqrt(3)*(0.95+0.1*rand())}')
+    mosquitto_pub -h localhost -t machine/ID01/vib -m "{\"rms_x\":$x,\"rms_y\":$y,\"rms_z\":$z,\"crest_x\":3.0,\"crest_y\":3.0,\"crest_z\":3.0,\"kurt_x\":3.0,\"kurt_y\":3.0,\"kurt_z\":3.0}"
+    sleep 1
+  done
+) &
+read -p "1) POSTOJ: kliknij CALIBRATE, poczekaj ~5 s az kalibracja sie skonczy, potem Enter "
+echo healthy > "$PHASE_FILE"
+read -p "2) ZDROWA PRACA: kliknij LEARNING, poczekaj ~75 s az nauka sie skonczy, potem Enter "
+echo wear > "$PHASE_FILE"
+read -p "3) DEGRADACJA: obserwuj wykres. Enter konczy symulacje "
+echo end > "$PHASE_FILE"; wait; rm -f "$PHASE_FILE"

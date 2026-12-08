@@ -51,6 +51,8 @@ void Predict::pass_payload(const std::string &topic, const std::string &payload)
         if (topic == machines[i].config.machine_topic)
         {
             break_json(payload, machines[i]);
+
+            // perform an action based on the state of the system 
             process_sample(machines[i]);
             return;
         }

@@ -128,12 +128,41 @@ void Predict::draw_config_table()
                         }
                         else
                         {
+                            // SAMPLES BAR
+
                             int samples = machines[i].baseline.healthy_rms.sample_count();
                             int total = machines[i].config.min_learning_measurements;
 
+                            // TIME BAR
+
+                            // get the learning phase start time
+                            double start_time = machines[i].baseline.phase_start_time_s;
+                            // h -> s (how much time must pass)
+                            double learning_time_s = machines[i].config.min_learning_time_h * 3600.0;
+                            double elapsed_s = get_time_s() - start_time;
+
                             ImGui::Text("System is learning...");
-                            ImGui::ProgressBar((float)samples / total);
-                            ImGui::Text("Samples: %d / %d", samples, total);
+
+                            ImGui::SeparatorText("Time:");
+                            if (elapsed_s < learning_time_s)
+                            {
+                                ImGui::ProgressBar(elapsed_s / learning_time_s);
+                            }
+                            else
+                            {
+                                ImGui::Text("Learning time passed");
+                            }
+
+                            ImGui::SeparatorText("Samples:");
+                            if (samples < total)
+                            {
+                                ImGui::ProgressBar((float)samples / total);
+                                ImGui::Text("Samples: %d / %d", samples, total);
+                            }
+                            else
+                            {
+                                ImGui::Text("Samples collected");
+                            }
                         }
                     }
                     break;
@@ -141,10 +170,35 @@ void Predict::draw_config_table()
 
                 case MachineState::PREDICTING:
                 {
+                    MonitoringResult &res = machines[i].monitoring;
                     PredictionResult &d = machines[i].days;
 
-                    ImGui::Text("Days left to warning threshold: %1.f", d.days_left_warning);
-                    ImGui::Text("Days left to alarm threshold: %1.f", d.days_left_alarm);
+                    // machine status with colour
+                    switch (res.health_status)
+                    {
+                    case HealthStatus::NORMAL:
+                        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "Status: NORMAL");
+                        break;
+                    case HealthStatus::WARNING:
+                        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), "Status: WARNING");
+                        break;
+                    case HealthStatus::ALARM:
+                        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Status: ALARM");
+                        break;
+                    default:
+                        ImGui::Text("Status: UNKNOWN");
+                        break;
+                    }
+
+                    ImGui::Text("Health index: %.2f", res.health_index_averaged);
+
+                    if (!res.start_prediction)
+                    {
+                        ImGui::Text("Collecting history: %d points", (int)res.health_index_history.size());
+                    }
+
+                    ImGui::Text("Days left to warning threshold: %.1f", d.days_left_warning);
+                    ImGui::Text("Days left to alarm threshold: %.1f", d.days_left_alarm);
 
                     draw_prediction_plot(machines[i]);
                     break;
@@ -155,7 +209,11 @@ void Predict::draw_config_table()
                 }
 
                 // Content of the tab for machines[i]
-                give_machine_data(machines[i]);
+                if (machines[i].state != MachineState::PREDICTING ||
+                    ImGui::CollapsingHeader("Settings"))
+                {
+                    give_machine_data(machines[i]);
+                }
 
                 ImGui::Spacing();
                 ImGui::SeparatorText("Restart system");
@@ -174,7 +232,7 @@ void Predict::draw_config_table()
 
 // ************* RESET MACHINE ***************
 
-// Clear the settings and results of calibration, learning and prediction and
+// Clear the settings and results of calibration, learning and prediction
 void Predict::reset_machine(Machine &mach)
 {
     mach.config.min_noise_calibration_samples = 5;

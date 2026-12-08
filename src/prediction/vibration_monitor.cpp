@@ -12,6 +12,7 @@ void Predict::monitor(Machine &mach)
     MachineConfig &cfg = mach.config;
 
     double rms = mach.esp32_sample.rms_total();
+
     res.is_machine_running = rms > base.running_rms_threshold;
 
     if (res.is_machine_running)
@@ -193,39 +194,42 @@ void Predict::draw_prediction_plot(Machine &mach)
 
             ImPlot::PlotScatter("History", xs.data(), ys.data(), (int)xs.size());
 
-            double a = res.health_index_growth;
-
-            double mean_x, mean_y;
-
-            for (size_t k = 0; k < xs.size(); k++)
+            if (res.start_prediction)
             {
-                mean_x += xs[k];
-                mean_y += ys[k];
+                double a = res.health_index_growth;
+
+                double mean_x = 0.0, mean_y = 0.0; 
+
+                for (size_t k = 0; k < xs.size(); k++)
+                {
+                    mean_x += xs[k];
+                    mean_y += ys[k];
+                }
+
+                mean_x /= xs.size();
+                mean_y /= ys.size();
+
+                // y = ax + b
+                double b = mean_y - a * mean_x;
+
+                // end of the line at the alarm threshold
+                double x_end = xs.back();
+                if (a > 0.0)
+                {
+                    x_end = (cfg.alarm_health_index - b) / a;
+                }
+
+                double line_x[2] = {0.0, x_end};
+
+                // y = a * 0 + b = b -> beginning
+                double line_y[2] = {b, a * x_end + b};
+
+                // draw trend line
+                ImPlotSpec trend_spec;
+
+                trend_spec.LineColor = ImVec4(0.0f, 1.0f, 0.0f, 1.0f); // green
+                ImPlot::PlotLine("Trend", line_x, line_y, 2, trend_spec);
             }
-
-            mean_x /= xs.size();
-            mean_y /= ys.size();
-
-            // y = ax + b
-            double b = mean_y - a * mean_x;
-
-            // end of the line at the alarm threshold
-            double x_end = xs.back();
-            if (a > 0.0)
-            {
-                x_end = (cfg.alarm_health_index - b) / a;
-            }
-
-            double line_x[2] = {0.0, x_end};
-
-            // y = a * 0 + b = b -> beginning
-            double line_y[2] = {b, a * x_end + b};
-
-            // draw trend line
-            ImPlotSpec trend_spec;
-
-            threshold_spec.LineColor = ImVec4(0.2f, 0.6f, 1.0f, 1.0f); // blue 
-            ImPlot::PlotLine("Trend", line_x, line_y, 2, trend_spec);
         }
 
         ImPlot::EndPlot();
