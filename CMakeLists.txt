@@ -3,6 +3,7 @@ project(STM32MP257F_GUI CXX)
 set(CMAKE_CXX_STANDARD 17)
 
 find_package(glfw3 REQUIRED)
+find_package(nlohmann_json 3 REQUIRED)
 
 set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/external/imgui)
 set(IMGUI_BACKENDS ${CMAKE_SOURCE_DIR}/external/backends)
@@ -21,19 +22,31 @@ add_executable(app
     ${IMGUI_BACKENDS}/imgui_impl_opengl3.cpp
     ${IMPLOT_DIR}/implot.cpp
     ${IMPLOT_DIR}/implot_items.cpp
-    # src/calculator.cpp
-    src/clock.cpp
-    src/mosquitto_client.cpp
-    src/poweroff.cpp
+    # src/additions/calculator.cpp
+    src/additions/clock.cpp
+    src/additions/poweroff.cpp
+    src/mqtt/mosquitto_client.cpp
+    src/mqtt/mosquitto_logs.cpp
+    src/mqtt/mosquitto_plots.cpp
+    src/prediction/vibration_states.cpp
+    src/prediction/vibration_settings.cpp
+    src/prediction/vibration_process_mqtt_msg.cpp
+    src/prediction/vibration_calibration.cpp
+    src/prediction/vibration_learning.cpp
+    src/prediction/vibration_monitor.cpp
 )
 target_include_directories(app PRIVATE 
 
 ${CMAKE_SOURCE_DIR}/include
+${CMAKE_SOURCE_DIR}/include/additions
+${CMAKE_SOURCE_DIR}/include/mqtt
+${CMAKE_SOURCE_DIR}/include/prediction
 ${IMGUI_DIR} 
 ${IMGUI_BACKENDS}
 ${IMPLOT_DIR})
 
 target_link_libraries(app PRIVATE mosquitto)
+target_link_libraries(app PRIVATE nlohmann_json::nlohmann_json)
 
 if(CMAKE_CROSSCOMPILING)
 

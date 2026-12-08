@@ -1,0 +1,250 @@
+#include "vibration_prediction.h"
+#include "imgui.h"
+
+// ************* MACHINE SETTINGS ***************
+
+void Predict::give_machine_data(Machine &mach)
+{
+    // Shorter name for the settings of this machine
+    MachineConfig &cfg = mach.config;
+
+    ImGui::Text("Machine: %s", cfg.machine_ID.c_str());
+    ImGui::Text("MQTT topic: %s", cfg.machine_topic.c_str());
+
+    ImGui::SeparatorText("Standstill calibration");
+    ImGui::InputInt("Calibration samples", &cfg.min_noise_calibration_samples, 0);
+    ImGui::SetItemTooltip("How many measurements to take while the machine is stopped.\nThis gives the background noise level.");
+
+    ImGui::InputDouble("Running threshold [x noise]", &cfg.running_threshold_multiplier, 0.0, 0.0, "%.2f");
+    ImGui::SetItemTooltip("How many times stronger than the noise the vibration must be\nto treat the machine as running.");
+
+    ImGui::SeparatorText("Learning");
+    ImGui::InputInt("Min measurements", &cfg.min_learning_measurements, 0);
+    ImGui::SetItemTooltip("Minimum number of measurements of the healthy, running machine\nneeded to finish learning.");
+
+    ImGui::InputDouble("Min learning time [h]", &cfg.min_learning_time_h, 0.0, 0.0, "%.1f");
+    ImGui::SetItemTooltip("Minimum time of learning how the healthy machine vibrates.");
+
+    ImGui::SeparatorText("Monitoring");
+    ImGui::InputInt("Averaging count", &cfg.health_index_averaging_count, 0);
+    ImGui::SetItemTooltip("How many last health index values are averaged.\nMore = smoother, but slower to react.");
+
+    ImGui::InputDouble("History interval [min]", &cfg.history_point_interval_min, 0.0, 0.0, "%.1f");
+    ImGui::SetItemTooltip("One point is saved to the history every this many minutes.");
+
+    ImGui::InputDouble("Trend window [h]", &cfg.slope_time_measurement_h, 0.0, 0.0, "%.2f");
+    ImGui::SetItemTooltip("How many last hours of the history are used to calculate the trend.\nMust hold at least 2 history points.");
+
+    // calculated from the two values above
+    int points_in_window = (int)(cfg.slope_time_measurement_h * 60.0 / cfg.history_point_interval_min);
+    ImGui::Text("Points in trend window: %d", points_in_window);
+
+    ImGui::SeparatorText("Limits");
+    ImGui::InputDouble("Warning health index", &cfg.warning_health_index, 0.0, 0.0, "%.2f");
+    ImGui::SetItemTooltip("Warning when the vibration is this many times higher than for the healthy machine.");
+
+    ImGui::InputDouble("Alarm health index", &cfg.alarm_health_index, 0.0, 0.0, "%.2f");
+    ImGui::SetItemTooltip("Alarm when the vibration is this many times higher than for the healthy machine.");
+
+    // Alarm can't be lower than warning
+    if (cfg.alarm_health_index < cfg.warning_health_index)
+        cfg.alarm_health_index = cfg.warning_health_index;
+
+    // Warning must be at least 1.0
+    if (cfg.warning_health_index < 1.0)
+        cfg.warning_health_index = 1.0;
+
+    // Don't allow values below 1
+    if (cfg.min_noise_calibration_samples < 1)
+        cfg.min_noise_calibration_samples = 1;
+    if (cfg.running_threshold_multiplier < 1.0)
+        cfg.running_threshold_multiplier = 1.0;
+    if (cfg.min_learning_measurements < 1)
+        cfg.min_learning_measurements = 1;
+    if (cfg.min_learning_time_h < 1.0)
+        cfg.min_learning_time_h = 1.0;
+
+    // Trend window must be at least 2 history points
+    if (cfg.slope_time_measurement_h < 2.0 * cfg.history_point_interval_min / 60)
+        cfg.slope_time_measurement_h = 2.0 * cfg.history_point_interval_min / 60;
+
+    if (cfg.health_index_averaging_count < 1)
+        cfg.health_index_averaging_count = 1;
+    if (cfg.history_point_interval_min < 1.0)
+        cfg.history_point_interval_min = 1.0;
+}
+
+// ************* MACHINES TABS ***************
+
+void Predict::draw_config_table()
+{
+
+    ImGui::SeparatorText("Machines");
+    if (ImGui::BeginTabBar("Machines"))
+    {
+        for (int i = 0; i < machine_count; i++)
+        {
+            char label[32];
+            snprintf(label, sizeof(label), "Machine %d", i + 1);
+
+            if (ImGui::BeginTabItem(label))
+            {
+                switch (machines[i].state)
+                {
+                case MachineState::IDLE:
+                {
+                    ImGui::Text("STOP the machine and press \"CALIBRATE\"");
+                    if (ImGui::Button("CALIBRATE"))
+                    {
+                        start_calibration(machines[i]);
+                    }
+                    break;
+                }
+
+                case MachineState::CALIBRATION:
+
+                {
+                    int samples = machines[i].baseline.standstill_rms.sample_count();
+                    int total = machines[i].config.min_noise_calibration_samples;
+
+                    ImGui::Text("Keep the machine stopped, calibrating...");
+                    ImGui::ProgressBar((float)samples / total);
+                    ImGui::Text("Samples: %d / %d", samples, total);
+                    break;
+                }
+
+                case MachineState::LEARNING:
+                {
+                    if (machines[i].baseline.calibrating_finished)
+                    {
+                        if (!machines[i].baseline.start_learning)
+                        {
+                            ImGui::Text("Machine is calibrated");
+                            ImGui::Text("Start the machine and press \"LEARNING\" button to start learning");
+                            if (ImGui::Button("LEARNING"))
+                            {
+                                start_learning(machines[i]);
+                            }
+                        }
+                        else
+                        {
+                            // SAMPLES BAR
+
+                            int samples = machines[i].baseline.healthy_rms.sample_count();
+                            int total = machines[i].config.min_learning_measurements;
+
+                            // TIME BAR
+
+                            // get the learning phase start time
+                            double start_time = machines[i].baseline.phase_start_time_s;
+                            // h -> s (how much time must pass)
+                            double learning_time_s = machines[i].config.min_learning_time_h * 3600.0;
+                            double elapsed_s = get_time_s() - start_time;
+
+                            ImGui::Text("System is learning...");
+
+                            ImGui::SeparatorText("Time:");
+                            if (elapsed_s < learning_time_s)
+                            {
+                                ImGui::ProgressBar(elapsed_s / learning_time_s);
+                            }
+                            else
+                            {
+                                ImGui::Text("Learning time passed");
+                            }
+
+                            ImGui::SeparatorText("Samples:");
+                            if (samples < total)
+                            {
+                                ImGui::ProgressBar((float)samples / total);
+                                ImGui::Text("Samples: %d / %d", samples, total);
+                            }
+                            else
+                            {
+                                ImGui::Text("Samples collected");
+                            }
+                        }
+                    }
+                    break;
+                }
+
+                case MachineState::PREDICTING:
+                {
+                    MonitoringResult &res = machines[i].monitoring;
+                    PredictionResult &d = machines[i].days;
+
+                    // machine status with colour
+                    switch (res.health_status)
+                    {
+                    case HealthStatus::NORMAL:
+                        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "Status: NORMAL");
+                        break;
+                    case HealthStatus::WARNING:
+                        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), "Status: WARNING");
+                        break;
+                    case HealthStatus::ALARM:
+                        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Status: ALARM");
+                        break;
+                    default:
+                        ImGui::Text("Status: UNKNOWN");
+                        break;
+                    }
+
+                    ImGui::Text("Health index: %.2f", res.health_index_averaged);
+
+                    if (!res.start_prediction)
+                    {
+                        ImGui::Text("Collecting history: %d points", (int)res.health_index_history.size());
+                    }
+
+                    ImGui::Text("Days left to warning threshold: %.1f", d.days_left_warning);
+                    ImGui::Text("Days left to alarm threshold: %.1f", d.days_left_alarm);
+
+                    draw_prediction_plot(machines[i]);
+                    break;
+                }
+
+                default:
+                    break;
+                }
+
+                // Content of the tab for machines[i]
+                if (machines[i].state != MachineState::PREDICTING ||
+                    ImGui::CollapsingHeader("Settings"))
+                {
+                    give_machine_data(machines[i]);
+                }
+
+                ImGui::Spacing();
+                ImGui::SeparatorText("Restart system");
+                if (ImGui::Button("RESET"))
+                {
+                    reset_machine(machines[i]);
+                }
+
+                ImGui::EndTabItem();
+            }
+        }
+
+        ImGui::EndTabBar();
+    }
+}
+
+// ************* RESET MACHINE ***************
+
+// Clear the settings and results of calibration, learning and prediction
+void Predict::reset_machine(Machine &mach)
+{
+    mach.config.min_noise_calibration_samples = 5;
+    mach.config.running_threshold_multiplier = 3.0;
+    mach.config.min_learning_measurements = 30;
+    mach.config.min_learning_time_h = 1.0;
+    mach.config.health_index_averaging_count = 5;
+    mach.config.warning_health_index = 1.5;
+    mach.config.alarm_health_index = 2.5;
+    mach.config.slope_time_measurement_h = 24.0;
+    mach.config.history_point_interval_min = 60.0;
+    mach.baseline = BaseLineStats{};
+    mach.monitoring = MonitoringResult{};
+    mach.state = MachineState::IDLE;
+}

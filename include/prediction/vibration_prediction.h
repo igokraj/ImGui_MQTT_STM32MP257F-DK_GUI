@@ -1,0 +1,254 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <cmath>
+#include <deque>
+#include <vector>
+#include <chrono>
+#include <algorithm>
+#include "math.h"
+
+enum class MachineState : std::uint8_t
+{
+    IDLE,
+    CALIBRATION,
+    LEARNING,
+    PREDICTING,
+};
+
+enum class HealthStatus : std::uint8_t
+{
+    UNKNOWN,
+    NORMAL,
+    WARNING,
+    ALARM,
+};
+
+// get current time in seconds
+static double get_time_s()
+{
+    auto duration = std::chrono::duration<double>(
+        std::chrono::steady_clock::now().time_since_epoch());
+    return duration.count();
+}
+
+// One message from ESP32 in JSON broken into variables
+struct VibrationSample_received
+{
+    double rms[3] = {0.0, 0.0, 0.0};
+    double crest[3] = {0.0, 0.0, 0.0};
+    double kurt[3] = {0.0, 0.0, 0.0};
+
+    // Return RMS of all axes as length of the vector
+    double rms_total() const
+    {
+        return std::sqrt(rms[0] * rms[0] + rms[1] * rms[1] + rms[2] * rms[2]);
+    }
+
+    double crest_max() const
+    {
+        return std::max({crest[0], crest[1], crest[2]});
+    }
+
+    double kurt_max() const
+    {
+        return std::max({kurt[0], kurt[1], kurt[2]});
+    }
+};
+
+/* Collects measurements of one value (e.g. RMS) and calculates their
+mean and standard deviation */
+struct RunningStatistics
+{
+
+    std::vector<double> samples;
+
+    void add_sample(double value)
+    {
+        samples.push_back(value);
+    }
+
+    int sample_count() const
+    {
+        return (int)samples.size();
+    }
+
+    double mean() const
+    {
+        if (samples.empty())
+            return 0.0;
+
+        double sum = 0.0;
+        for (double x : samples)
+        {
+            sum += x;
+        }
+
+        return sum / samples.size();
+    }
+
+    // standard deviation = sqrt( sum((x - mean)^2) / N )
+    double standard_deviation() const
+    {
+        if (samples.empty())
+        {
+            return 0.0;
+        }
+
+        double m = mean();
+        double sum_squared_diff = 0.0;
+
+        for (double x : samples)
+        {
+            sum_squared_diff += (x - m) * (x - m);
+        }
+
+        return std::sqrt(sum_squared_diff / samples.size());
+    }
+
+    void reset()
+    {
+        samples.clear();
+    }
+};
+
+// parameters set by the user manually
+struct MachineConfig
+{
+    std::string machine_ID;
+    std::string machine_topic;
+
+    // Standstill calibration
+    int min_noise_calibration_samples = 5;
+    /* How many times RMS must exceed the standstill noise
+    to treat the machine as running */
+    double running_threshold_multiplier = 3.0;
+
+    // Learning
+    int min_learning_measurements = 30;
+    double min_learning_time_h = 1.0;
+
+    // Monitoring - calculations
+    int health_index_averaging_count = 5; // how many values are averaged
+
+    // Monitoring - limits
+    double warning_health_index = 1.5;        // vibration 1.5x higher than healthy -> warning
+    double alarm_health_index = 2.5;          // vibration 2.5x higher than healthy -> alarm
+    double history_point_interval_min = 60.0; // one history point per this many minutes
+    double slope_time_measurement_h = 24.0;   // trend window: last this many hours are used for the slope
+};
+
+// Learning results (healthy machine baseline)
+struct BaseLineStats
+{
+
+    RunningStatistics standstill_rms; // RMS with the machine stopped
+
+    double running_rms_threshold = 0.0; // RMS above this -> machine is running
+
+    RunningStatistics healthy_rms; // RMS of the healthy machine while running
+    RunningStatistics healthy_crest; // crest of the healthy machine while running
+    RunningStatistics healthy_kurt; // kurtosis of the healthy machine while running
+
+    double healthy_rms_mean = 0.0; // mean RMS of the healthy machine (result of learning)
+    double healthy_crest_mean = 0.0; // mean crest of the healthy machine (result of learning)
+    double healthy_kurt_mean = 0.0; // mean kurtosis of the healthy machine (result of learning)
+
+    double phase_start_time_s = 0.0; // start time of the current calibration or learning phase
+
+    bool calibrating_finished = false; // flag set when calibrating is finished
+    bool start_learning = false;       // flag set when machine is running and system is ready to learn
+    bool learning_finished = false;    // flag set when learning is finished
+};
+
+struct HealthIndexPoint
+{
+    double time_s;
+    double health_index;
+};
+
+struct MonitoringResult
+{
+    bool is_machine_running = false;
+    double health_index = 0.0;          // current RMS / healthy RMS
+    double health_index_averaged = 0.0; // average of the last few values
+    HealthStatus health_status = HealthStatus::UNKNOWN;
+
+    bool start_prediction = false;    // flag set when the history holds enough points for the trend window
+    double health_index_growth = 0.0; // slope of the trend line
+
+    std::deque<double> recent_health_index_values;     // used for averaging
+    std::deque<HealthIndexPoint> health_index_history; // used for the trend
+};
+
+struct PredictionResult
+{
+    double days_left_warning = -1.0; // -1 = threshold will not be reached
+    double days_left_alarm = -1.0;
+};
+
+struct Machine
+{
+    MachineConfig config;
+    BaseLineStats baseline;
+    MonitoringResult monitoring;
+    MachineState state = MachineState::IDLE;
+    VibrationSample_received esp32_sample;
+    PredictionResult days;
+};
+
+class Predict
+{
+
+public:
+    // Starting names and topics of the machines
+    Predict()
+    {
+        for (int i = 0; i < machine_count; i++)
+        {
+
+            int id = i + 1;
+            machines[i].config.machine_ID = std::to_string(id);
+
+            char topic[32];
+            snprintf(topic, sizeof(topic), "machine/ID0%d/vib", id);
+            machines[i].config.machine_topic = topic;
+        }
+    }
+    ~Predict() = default;
+
+    // Setting edited by the user
+    void give_machine_data(Machine &mach);
+    void draw_config_table();
+
+    // Receive message from the vibration sensor
+    void pass_payload(const std::string &topic, const std::string &payload);
+    void break_json(const std::string &msg, Machine &mach);
+    void process_sample(Machine &mach);
+
+    // Calibration
+    void start_calibration(Machine &mach);
+    void calibrate(Machine &mach);
+
+    // Learning
+    void start_learning(Machine &mach);
+    void learn(Machine &mach);
+
+    // Monitor
+    void monitor(Machine &mach);
+    HealthStatus give_machine_state(double average, MachineConfig &cfg);
+
+    // Linear regression function
+    double linear_regression(const std::deque<HealthIndexPoint> &history);
+    PredictionResult predict_days_left(double a, Machine &mach);
+
+    // Reset
+    void reset_machine(Machine &mach);
+
+    // Prediction plot
+    void draw_prediction_plot(Machine &mach);
+
+private:
+    static const int machine_count = 3;
+    Machine machines[machine_count];
+};

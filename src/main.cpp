@@ -24,6 +24,7 @@
 #include "mosquitto_client.h"
 #include "implot.h"
 #include "poweroff.h"
+#include "vibration_prediction.h"
 
 // [Win32] Our example includes a copy of glfw3.lib pre-compiled with VS2010 to maximize ease of testing and compatibility with old VS compilers.
 // To link with VS2010-era libraries, VS2015+ requires linking with legacy_stdio_definitions.lib, which we do using this pragma.
@@ -145,8 +146,9 @@ int main(int, char **)
     Clock clk;
     MQTTClient mqtt;
     power pow;
+    Predict pred;
     mqtt.connect("localhost", 1883);
-
+    mqtt.set_predict(&pred);
 #ifdef __EMSCRIPTEN__
     // For an Emscripten build we are disabling file-system access, so let's not attempt to do a fopen() of the imgui.ini file.
     // You may manually call LoadIniSettingsFromMemory() to load settings from your own storage.
@@ -210,89 +212,78 @@ int main(int, char **)
 
         // ********************** 3) COLOUR - END **********************
 
-        
         // ********************** 4) MQTT - START **********************
-        
+
         ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.015f), ImGuiCond_Always);
         // Fixed size: if the content doesn't fit, a scrollbar appears instead of covering Deep Sleep
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.445f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.450f), ImGuiCond_Always);
         ImGui::Begin("MQTT", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw();
         ImGui::End();
-        
+
         // ********************** 4) MQTT - END **********************
-        
+
         // ********************** 5) LOGS RECEIVED - START **********************
-        
-        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.612f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.373f), ImGuiCond_Always);
+
+        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.638f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.347f), ImGuiCond_Always);
         ImGui::Begin("LOGS RECEIVED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_received();
         ImGui::End();
-        
+
         // ********************** 5) LOGS RECEIVED - END **********************
-        
+
         // ********************** 6) LOGS PUBLISHED - START **********************
-        
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.612f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.373f), ImGuiCond_Always);
+
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.638f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.347f), ImGuiCond_Always);
         ImGui::Begin("LOGS PUBLISHED", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_history_published();
         ImGui::End();
-        
+
         // ********************** 6) LOGS PUBLISHED - END **********************
-        
+
         // ********************** 7) SUBSCRIBED TOPICS - START **********************
-        
+
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.253f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.347f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.373f), ImGuiCond_Always);
         ImGui::Begin("SUBSCRIBED TOPICS", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_subscriptions();
         ImGui::End();
-        
+
         // ********************** 7) SUBSCRIBED TOPICS - END **********************
 
         // ********************** 8) TEMPERATURE PLOT - START **********************
-        
+
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
         ImGui::Begin("Temperature", NULL, ImGuiWindowFlags_NoMove);
         mqtt.draw_temp();
         ImGui::End();
-        
+
         // ********************** 8) TEMPERATURE PLOT - END **********************
-        
-        // ********************** 9) PRESSURE PLOT - START **********************
-        
-        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
-        ImGui::Begin("Pressure", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_press();
-        ImGui::End();
-        
-        // ********************** 9) PRESSURE PLOT - END **********************
-        
-        // ********************** 10) HUMIDITY PLOT - START **********************
-        
-        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.672f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
-        ImGui::Begin("Humidity", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_hum();
-        ImGui::End();
-        
-        // ********************** 10) HUMIDITY PLOT - END **********************
-        
+
         // ********************** 11) DEEP SLEEP - START **********************
-        
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.472f), ImGuiCond_Always);
-        // Window size fits its content
-        ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove);
-        mqtt.draw_deepsleep_intevral();
+
+        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.475f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.150f), ImGuiCond_Always);
+        ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_NoMove);
+        mqtt.draw_deepsleep_interval();
         ImGui::End();
-        
+
         // ********************** 11) DEEP SLEEP - END **********************
-        
-        // ********************** 12) CALCULATOR - START **********************
+
+        // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - START **********************
+
+        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.642f), ImGuiCond_Always);
+        ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_NoMove);
+        pred.draw_config_table();
+        ImGui::End();
+
+        // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - END **********************
+
+        // ********************** 13) CALCULATOR - START **********************
 
         // ImGui::SetNextWindowSize(ImVec2(600, 600));
         // // Set the position of the window at the start of the app
@@ -302,14 +293,14 @@ int main(int, char **)
         // calc.draw();
         // ImGui::End();
 
-        // ********************** 12) CALCULATOR - END **********************
+        // ********************** 13) CALCULATOR - END **********************
 
         // Hand cursor over every clickable widget
         if (ImGui::IsAnyItemHovered() && ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow)
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 
         // ********************** USER CODE END **********************
-        
+
         // Rendering
         ImGui::Render();
         int display_w, display_h;

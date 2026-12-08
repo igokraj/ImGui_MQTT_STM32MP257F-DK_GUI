@@ -4,6 +4,7 @@ ImGui desktop app for the STM32MP257F-DK board: an MQTT panel for subscribing an
 
 It connects to a local Mosquitto broker on `localhost:1883`.
 
-![Screenshot](docs/screenshot.png)
+
+![Vibration prediction settings](docs/screenshot_prediction.png)
 
 Dear ImGui and ImPlot are licensed under the MIT license (see `external/imgui/LICENSE.txt` and `external/ImPlot/LICENSE`); this project is MIT licensed as well (see `LICENSE`).
