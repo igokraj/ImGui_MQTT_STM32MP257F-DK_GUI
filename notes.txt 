@@ -21,7 +21,7 @@ while true; do
       end)     break ;;
     esac
     read x y z <<< $(awk -v b=$base -v s=$RANDOM 'BEGIN{srand(s); for(i=0;i<3;i++) printf "%.4f ", b/sqrt(3)*(0.95+0.1*rand())}')
-    mosquitto_pub -h localhost -t machine/ID01/vib -m "{\"rms_x\":$x,\"rms_y\":$y,\"rms_z\":$z,\"crest_x\":3.0,\"crest_y\":3.0,\"crest_z\":3.0,\"kurt_x\":3.0,\"kurt_y\":3.0,\"kurt_z\":3.0}"
+    mosquitto_pub -h localhost -t machine/ID1/vib -m "{\"rms_x\":$x,\"rms_y\":$y,\"rms_z\":$z,\"crest_x\":3.0,\"crest_y\":3.0,\"crest_z\":3.0,\"kurt_x\":3.0,\"kurt_y\":3.0,\"kurt_z\":3.0}"
     sleep 1
   done
 ) &

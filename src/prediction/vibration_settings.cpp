@@ -1,6 +1,7 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
 #include "colors/colors.h"
+#include "nlohmann/json.hpp"
 
 static void draw_days_left(const char *label, double days);
 static void draw_status_diode(ImU32 colour);
@@ -358,7 +359,45 @@ void Predict::draw_config_table()
 
     // ********************************
 
+    // ********** SAVE MACHINES CONFIGURATION *************
+
+    char profile_name[64] = "";
+
+    if (ImGui::Button("Save settings"))
+    {
+        snprintf(profile_name, sizeof(profile_name), "Machine ID%d settings", i + 1);
+        save_settings(machines[i], json_settings_list, profile_name);
+    }
+    ImGui::SetItemTooltip("Save settings of the machine ID%d into json file", i + 1);
+
+
+    // ********************************
+
     ImGui::EndChild();
+}
+
+// ************* SAVE MACHINE SETTINGS ***************
+
+// save user settings into json file
+void Predict::save_settings(Machine &mach, std::vector<nlohmann::json> &json_list, const std::string &name)
+{
+    MachineConfig &cfg = mach.config;
+
+    nlohmann::json json;
+
+    json["name"] = name;
+
+    json["min_noise_calibration_samples"] = cfg.min_noise_calibration_samples;
+    json["running_threshold_multiplier"] = cfg.running_threshold_multiplier;
+    json["min_learning_measurements"] = cfg.min_learning_measurements;
+    json["min_learning_time_h"] = cfg.min_learning_time_h;
+    json["health_index_averaging_count"] = cfg.health_index_averaging_count;
+    json["warning_health_index"] = cfg.warning_health_index;
+    json["alarm_health_index"] = cfg.alarm_health_index;
+    json["slope_time_measurement_h"] = cfg.slope_time_measurement_h;
+    json["history_point_interval_min"] = cfg.history_point_interval_min;
+
+    json_list.push_back(json);
 }
 
 // ************* RESET MACHINE ***************

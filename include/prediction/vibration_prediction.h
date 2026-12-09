@@ -7,6 +7,7 @@
 #include <chrono>
 #include <algorithm>
 #include "math.h"
+#include "nlohmann/json.hpp"
 
 enum class MachineState : std::uint8_t
 {
@@ -146,13 +147,13 @@ struct BaseLineStats
 
     double running_rms_threshold = 0.0; // RMS above this -> machine is running
 
-    RunningStatistics healthy_rms; // RMS of the healthy machine while running
+    RunningStatistics healthy_rms;   // RMS of the healthy machine while running
     RunningStatistics healthy_crest; // crest of the healthy machine while running
-    RunningStatistics healthy_kurt; // kurtosis of the healthy machine while running
+    RunningStatistics healthy_kurt;  // kurtosis of the healthy machine while running
 
-    double healthy_rms_mean = 0.0; // mean RMS of the healthy machine (result of learning)
+    double healthy_rms_mean = 0.0;   // mean RMS of the healthy machine (result of learning)
     double healthy_crest_mean = 0.0; // mean crest of the healthy machine (result of learning)
-    double healthy_kurt_mean = 0.0; // mean kurtosis of the healthy machine (result of learning)
+    double healthy_kurt_mean = 0.0;  // mean kurtosis of the healthy machine (result of learning)
 
     double phase_start_time_s = 0.0; // start time of the current calibration or learning phase
 
@@ -256,7 +257,11 @@ public:
     // Prediction plot
     void draw_prediction_plot(Machine &mach);
 
-private:
+    // Save settings to json
+    void save_settings(Machine &mach, std::vector<nlohmann::json> &json_list, const std::string &name);
+
+    private:
     Machine machines[machine_count];
     int selected_machine = 0; // index of the machine shown in the details panel
+    std::vector<nlohmann::json> json_settings_list;
 };
