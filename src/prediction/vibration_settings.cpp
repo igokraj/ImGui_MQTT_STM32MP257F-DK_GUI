@@ -106,6 +106,10 @@ void Predict::draw_config_table()
 
         // dot at the right edge of the row, for every machine
         draw_tab_dot(machines[i]);
+
+        ImGui::SetItemTooltip(
+            "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM"
+        );
     }
 
     ImGui::EndChild();
@@ -122,11 +126,11 @@ void Predict::draw_config_table()
     {
     case MachineState::IDLE:
     {
-        ImGui::Text("STOP the machine and press \"CALIBRATE\"");
         if (ImGui::Button("CALIBRATE"))
         {
             start_calibration(machines[i]);
         }
+        ImGui::SetItemTooltip("Machine must be STOPPED. Measures the background noise");
         break;
     }
 
@@ -154,6 +158,7 @@ void Predict::draw_config_table()
                 {
                     start_learning(machines[i]);
                 }
+                ImGui::SetItemTooltip("Machine must be RUNNING. Learns it's normal vibration");
             }
             else
             {
@@ -278,6 +283,8 @@ void Predict::draw_config_table()
             ImGui::OpenPopup(popup_relearn);
         }
     }
+    ImGui::SetItemTooltip("Keep the calibration data, repeat the learning phase");
+
 
     if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
@@ -319,6 +326,7 @@ void Predict::draw_config_table()
             ImGui::OpenPopup(popup_reset);
         }
     }
+    ImGui::SetItemTooltip("Clears: calibration, learning and settings");
 
     if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {

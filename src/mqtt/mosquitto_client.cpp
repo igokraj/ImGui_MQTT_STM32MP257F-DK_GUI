@@ -298,14 +298,18 @@ void MQTTClient::draw()
         ImGui::Text("Message is too long!");
 
     ImGui::RadioButton("QoS 0##pub", &qos_pub, 0);
+    ImGui::SetItemTooltip("0 = at most once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 1##pub", &qos_pub, 1);
+    ImGui::SetItemTooltip("1 = at least once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 2##pub", &qos_pub, 2);
+    ImGui::SetItemTooltip("2 = exactly once");
 
     // Choose to retain the message on the topic or not
     ImGui::SameLine();
     ImGui::Checkbox("Retain", &retain);
+    ImGui::SetItemTooltip("Broker keeps the last message and sends it to new subscribers");
 
     if (ImGui::Button("Send"))
     {
@@ -364,14 +368,18 @@ void MQTTClient::draw_deepsleep_interval()
     int previous_interval = sleep_interval;
 
     ImGui::RadioButton("QoS 0##time", &qos_interval, 0);
+    ImGui::SetItemTooltip("0 = at most once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 1##time", &qos_interval, 1);
+    ImGui::SetItemTooltip("1 = at least once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 2##time", &qos_interval, 2);
+    ImGui::SetItemTooltip("2 = exactly once");
 
     // Choose to retain the message on the topic or not
     ImGui::SameLine();
     ImGui::Checkbox("Retain", &interval_retain);
+    ImGui::SetItemTooltip("Broker keeps the last message and sends it to new subscribers");
 
     ImGui::Spacing();
     ImGui::SeparatorText("Deep sleep interval");

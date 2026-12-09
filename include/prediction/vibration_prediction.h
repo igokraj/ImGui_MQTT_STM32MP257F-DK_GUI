@@ -201,7 +201,7 @@ class Predict
 {
 
 public:
-    static const int machine_count = 70; // also used for the MQTT topic list
+    static const int machine_count = 10; // also used for the MQTT topic list
 
     // Starting names and topics of the machines
     Predict()
