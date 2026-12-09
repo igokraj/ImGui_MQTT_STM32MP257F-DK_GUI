@@ -19,27 +19,27 @@ void Predict::give_machine_data(Machine &mach)
 
     ImGui::SeparatorText("Standstill calibration");
     ImGui::InputInt("Calibration samples", &cfg.min_noise_calibration_samples, 0);
-    ImGui::SetItemTooltip("How many measurements to take while the machine is stopped.\nThis gives the background noise level.");
+    ImGui::SetItemTooltip("How many measurements to take while the machine is stopped.\nThis gives the background noise level.\nMin: 1");
 
     ImGui::InputDouble("Running threshold [x noise]", &cfg.running_threshold_multiplier, 0.0, 0.0, "%.2f");
-    ImGui::SetItemTooltip("How many times stronger than the noise the vibration must be\nto treat the machine as running.");
+    ImGui::SetItemTooltip("How many times stronger than the noise the vibration must be\nto treat the machine as running.\nMin: 1.0");
 
     ImGui::SeparatorText("Learning");
     ImGui::InputInt("Min measurements", &cfg.min_learning_measurements, 0);
-    ImGui::SetItemTooltip("Minimum number of measurements of the healthy, running machine\nneeded to finish learning.");
+    ImGui::SetItemTooltip("Minimum number of measurements of the healthy, running machine\nneeded to finish learning.\nMin: 1");
 
     ImGui::InputDouble("Min learning time [h]", &cfg.min_learning_time_h, 0.0, 0.0, "%.1f");
-    ImGui::SetItemTooltip("Minimum time of learning how the healthy machine vibrates.");
+    ImGui::SetItemTooltip("Minimum time of learning how the healthy machine vibrates.\nMin: 1.0 h");
 
     ImGui::SeparatorText("Monitoring");
     ImGui::InputInt("Averaging count", &cfg.health_index_averaging_count, 0);
-    ImGui::SetItemTooltip("How many last health index values are averaged.\nMore = smoother, but slower to react.");
+    ImGui::SetItemTooltip("How many last health index values are averaged.\nMore = smoother, but slower to react.\nMin: 1");
 
     ImGui::InputDouble("History interval [min]", &cfg.history_point_interval_min, 0.0, 0.0, "%.1f");
-    ImGui::SetItemTooltip("One point is saved to the history every this many minutes.");
+    ImGui::SetItemTooltip("One point is saved to the history every this many minutes.\nMin: 1.0 min");
 
     ImGui::InputDouble("Trend window [h]", &cfg.slope_time_measurement_h, 0.0, 0.0, "%.2f");
-    ImGui::SetItemTooltip("How many last hours of the history are used to calculate the trend.\nMust hold at least 2 history points.");
+    ImGui::SetItemTooltip("How many last hours of the history are used to calculate the trend.\nMin: 2 history points (2 x history interval).");
 
     // calculated from the two values above
     int points_in_window = (int)(cfg.slope_time_measurement_h * 60.0 / cfg.history_point_interval_min);
@@ -47,10 +47,10 @@ void Predict::give_machine_data(Machine &mach)
 
     ImGui::SeparatorText("Limits");
     ImGui::InputDouble("Warning health index", &cfg.warning_health_index, 0.0, 0.0, "%.2f");
-    ImGui::SetItemTooltip("Warning when the vibration is this many times higher than for the healthy machine.");
+    ImGui::SetItemTooltip("Warning when the vibration is this many times higher than for the healthy machine.\nMin: 1.0");
 
     ImGui::InputDouble("Alarm health index", &cfg.alarm_health_index, 0.0, 0.0, "%.2f");
-    ImGui::SetItemTooltip("Alarm when the vibration is this many times higher than for the healthy machine.");
+    ImGui::SetItemTooltip("Alarm when the vibration is this many times higher than for the healthy machine.\nMin: warning health index");
 
     // Alarm can't be lower than warning
     if (cfg.alarm_health_index < cfg.warning_health_index)
@@ -84,6 +84,8 @@ void Predict::give_machine_data(Machine &mach)
 
 void Predict::draw_config_table()
 {
+    // error popup - must be drawn every frame
+    draw_error();
 
     ImGui::SeparatorText("Machines");
     if (ImGui::BeginTabBar("Machines"))
@@ -185,6 +187,8 @@ void Predict::draw_config_table()
                     MonitoringResult &res = machines[i].monitoring;
                     PredictionResult &d = machines[i].days;
 
+                    ImGui::SeparatorText("Machine ON/OFF");
+
                     if (!res.is_machine_running)
                     {
                         ImGui::TextColored(ImVec4_orange, "Machine is STOPPED");
@@ -193,6 +197,8 @@ void Predict::draw_config_table()
                     {
                         ImGui::TextColored(ImVec4_green, "Machine is RUNNING");
                     }
+
+                    ImGui::SeparatorText("Machine's state and prediction");
 
                     // machine status with colour
                     switch (res.health_status)
@@ -239,7 +245,48 @@ void Predict::draw_config_table()
                     give_machine_data(machines[i]);
                 }
 
-                // ********** RESTART *************
+                // ********** RESTART THE LEARNING PROCESS *************
+
+                ImGui::Spacing();
+                ImGui::SeparatorText("Relearn system");
+
+                const char *popup_relearn = "Confirm relearn";
+
+                if (ImGui::Button("Relearn"))
+                {
+                    if (machines[i].state != MachineState::PREDICTING)
+                    {
+                        draw_error("There is nothing to relearn, finish the learning first...");
+                    }
+                    else
+                    {
+                        ImGui::OpenPopup(popup_relearn);
+                    }
+                }
+
+                if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+                {
+
+                    ImGui::Text("Relearn machine %d?", i + 1);
+                    ImGui::Text("All learning data will be lost...");
+                    ImGui::Spacing();
+
+                    if (ImGui::Button("Yes"))
+                    {
+                        relearn_machine(machines[i]);
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel"))
+                    {
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::EndPopup();
+                }
+
+                // ********************************
+
+                // ********** RESTART THE WHOLE PROCESS *************
 
                 ImGui::Spacing();
                 ImGui::SeparatorText("Restart system");
@@ -248,14 +295,21 @@ void Predict::draw_config_table()
 
                 if (ImGui::Button("RESET"))
                 {
-                    ImGui::OpenPopup(popup_reset);
+                    if (machines[i].state == MachineState::IDLE)
+                    {
+                        draw_error("There is nothing to reset...");
+                    }
+                    else
+                    {
+                        ImGui::OpenPopup(popup_reset);
+                    }
                 }
 
                 if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
                 {
 
                     ImGui::Text("Reset machine %d?", i + 1);
-                    ImGui::Text("All calibration and learning data will be lost...");
+                    ImGui::Text("All calibration, learning and prediction data will be lost...");
                     ImGui::Spacing();
 
                     if (ImGui::Button("Yes"))
@@ -286,18 +340,78 @@ void Predict::draw_config_table()
 // Clear the settings and results of calibration, learning and prediction
 void Predict::reset_machine(Machine &mach)
 {
-    mach.config.min_noise_calibration_samples = 5;
-    mach.config.running_threshold_multiplier = 3.0;
-    mach.config.min_learning_measurements = 30;
-    mach.config.min_learning_time_h = 1.0;
-    mach.config.health_index_averaging_count = 5;
-    mach.config.warning_health_index = 1.5;
-    mach.config.alarm_health_index = 2.5;
-    mach.config.slope_time_measurement_h = 24.0;
-    mach.config.history_point_interval_min = 60.0;
+    MachineConfig &cfg = mach.config;
+
+    cfg.min_noise_calibration_samples = 5;
+    cfg.running_threshold_multiplier = 3.0;
+    cfg.min_learning_measurements = 30;
+    cfg.min_learning_time_h = 1.0;
+    cfg.health_index_averaging_count = 5;
+    cfg.warning_health_index = 1.5;
+    cfg.alarm_health_index = 2.5;
+    cfg.slope_time_measurement_h = 24.0;
+    cfg.history_point_interval_min = 60.0;
+
     mach.baseline = BaseLineStats{};
     mach.monitoring = MonitoringResult{};
     mach.state = MachineState::IDLE;
+}
+
+// ************* RE-LEARN ***************
+
+// Clear the results of learning and prediction, keep the calibration settings
+void Predict::relearn_machine(Machine &mach)
+{
+    BaseLineStats &base = mach.baseline;
+
+    base.healthy_rms.reset();
+    base.healthy_crest.reset();
+    base.healthy_kurt.reset();
+    base.healthy_rms_mean = 0.0;
+    base.healthy_crest_mean = 0.0;
+    base.healthy_kurt_mean = 0.0;
+    base.start_learning = false;
+    base.learning_finished = false;
+
+    mach.monitoring = MonitoringResult{};
+    mach.days = PredictionResult{};
+    mach.state = MachineState::LEARNING;
+}
+
+// *********** DRAW ERROR POPUP ************
+
+// msg != nullptr -> report a new error
+// msg == nullptr -> just draw the popup (call once per frame)
+// new error replaces the older one
+void Predict::draw_error(const char *msg)
+{
+    static std::string error_msg; // remembered between calls
+    static bool pending = false;
+
+    if (msg != nullptr)
+    {
+        error_msg = msg;
+        pending = true;
+        return;
+    }
+
+    if (pending)
+    {
+        ImGui::OpenPopup("Error");
+        pending = false;
+    }
+
+    if (ImGui::BeginPopupModal("Error", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::TextColored(ImVec4_red, "%s", error_msg.c_str());
+        ImGui::Spacing();
+
+        if (ImGui::Button("OK"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
 }
 
 // *********** DRAW DAYS LEFT ************
@@ -317,13 +431,13 @@ static void draw_days_left(const char *label, double days)
     {
         ImGui::Text("%s: > 1 year", label);
     }
-    else if (days < 1.0)
-    {
-        ImGui::Text("%s: %.1f h", label, days * 24.0);
-    }
-    else if (days < 1.0 / 24.0)
+    else if (days < 1.0 / 24.0) // less than 1 hour
     {
         ImGui::Text("%s: %.1f min", label, days * 24.0 * 60.0);
+    }
+    else if (days < 1.0) // less than 1 day
+    {
+        ImGui::Text("%s: %.1f h", label, days * 24.0);
     }
     else
     {

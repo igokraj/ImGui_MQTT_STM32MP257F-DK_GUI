@@ -245,6 +245,12 @@ public:
     // Reset
     void reset_machine(Machine &mach);
 
+    // Relearn
+    void relearn_machine(Machine &mach);
+
+    // Error popup
+    void draw_error(const char *msg = nullptr);
+
     // Prediction plot
     void draw_prediction_plot(Machine &mach);
 
