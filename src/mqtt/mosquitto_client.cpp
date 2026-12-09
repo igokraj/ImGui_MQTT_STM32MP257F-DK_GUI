@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <implot.h>
 #include "vibration_prediction.h"
+#include "colors/colors.h"
 
 // ************* CONSTRUCTOR AND DESTRUCTOR ***************
 
@@ -162,12 +163,12 @@ void MQTTClient::draw()
 
     if (connected)
     {
-        ImGui::TextColored(ImVec4(0, 1, 0, 1), "Connected");
+        ImGui::TextColored(ImVec4_green, "Connected");
         ImGui::Text("Connected to %s:%d", host.c_str(), port);
     }
     else
     {
-        ImGui::TextColored(ImVec4(1, 0, 0, 1), "Disconnected");
+        ImGui::TextColored(ImVec4_red, "Disconnected");
         ImGui::Text("Trying to connect to %s:%d...", host.c_str(), port);
     }
 
@@ -176,10 +177,22 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Subscription");
 
-    const char *topics_sub[] = {"", "machine/temperature", "machine/vib", "machine/ID01/vib", "machine/ID02/vib", "machine/ID03/vib"};
-    if (ImGui::Combo("Available topics##sub", &topic_current, topics_sub, IM_COUNTOF(topics_sub)))
+    // list of machine topics
+    if (ImGui::BeginCombo("Available topics##sub", sub_input))
     {
-        snprintf(sub_input, sizeof(sub_input), "%s", topics_sub[topic_current]);
+        for (int i = 1; i <= Predict::machine_count; i++)
+        {
+            char topic[32];
+            snprintf(topic, sizeof(topic), "machine/ID%02d/vib", i);
+
+            bool selected = (strcmp(sub_input, topic) == 0);
+            if (ImGui::Selectable(topic, selected))
+            {
+                // copy the chosen topic to the input field below
+                snprintf(sub_input, sizeof(sub_input), "%s", topic);
+            }
+        }
+        ImGui::EndCombo();
     }
 
     ImGui::Text("You can also type your topic below");
@@ -191,16 +204,19 @@ void MQTTClient::draw()
     {
         qos_changed = true;
     }
+    ImGui::SetItemTooltip("Max QoS the broker uses to deliver messages to you.\nReal QoS = lower of sender's and yours.");
     ImGui::SameLine();
     if (ImGui::RadioButton("QoS 1##sub", &qos_sub, 1))
     {
         qos_changed = true;
     }
+    ImGui::SetItemTooltip("Max QoS the broker uses to deliver messages to you.\nReal QoS = lower of sender's and yours.");
     ImGui::SameLine();
     if (ImGui::RadioButton("QoS 2##sub", &qos_sub, 2))
     {
         qos_changed = true;
     }
+    ImGui::SetItemTooltip("Max QoS the broker uses to deliver messages to you.\nReal QoS = lower of sender's and yours.");
 
     if (qos_changed && connected)
     {
@@ -250,12 +266,12 @@ void MQTTClient::draw()
 
     if (connected)
     {
-        ImGui::GetWindowDrawList()->AddCircle(center, radius, IM_COL32(0, 255, 0, 255)); // green
+        ImGui::GetWindowDrawList()->AddCircle(center, radius, ImU32_green);
         if (msg_delivered)
         {
             // Light the diode for 100 ms for every message delivered
             auto now = std::chrono::steady_clock::now();
-            ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, IM_COL32(0, 255, 0, 255));
+            ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, ImU32_green);
             if (now - last_msg_time >= std::chrono::milliseconds(100))
             {
                 msg_delivered = false;
@@ -264,7 +280,7 @@ void MQTTClient::draw()
     }
     else
     {
-        ImGui::GetWindowDrawList()->AddCircle(center, radius, IM_COL32(255, 0, 0, 255)); // red
+        ImGui::GetWindowDrawList()->AddCircle(center, radius, ImU32_red);
     }
 
     ImGui::Text("Topic: %s", last_topic.c_str());
@@ -285,14 +301,18 @@ void MQTTClient::draw()
         ImGui::Text("Message is too long!");
 
     ImGui::RadioButton("QoS 0##pub", &qos_pub, 0);
+    ImGui::SetItemTooltip("0 = at most once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 1##pub", &qos_pub, 1);
+    ImGui::SetItemTooltip("1 = at least once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 2##pub", &qos_pub, 2);
+    ImGui::SetItemTooltip("2 = exactly once");
 
     // Choose to retain the message on the topic or not
     ImGui::SameLine();
     ImGui::Checkbox("Retain", &retain);
+    ImGui::SetItemTooltip("Broker keeps the last message and sends it to new subscribers");
 
     if (ImGui::Button("Send"))
     {
@@ -326,7 +346,9 @@ void MQTTClient::draw_subscriptions()
     {
 
         ImGui::PushID((int)i);
-        if (ImGui::Button("X"))
+        bool unsubscribe = ImGui::Button("X");
+        ImGui::SetItemTooltip("Unsubscribe");
+        if (unsubscribe)
         {
             mosquitto_unsubscribe(mosq, nullptr, sub_topics[i].c_str());
             sub_topics.erase(sub_topics.begin() + i);
@@ -351,14 +373,18 @@ void MQTTClient::draw_deepsleep_interval()
     int previous_interval = sleep_interval;
 
     ImGui::RadioButton("QoS 0##time", &qos_interval, 0);
+    ImGui::SetItemTooltip("0 = at most once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 1##time", &qos_interval, 1);
+    ImGui::SetItemTooltip("1 = at least once");
     ImGui::SameLine();
     ImGui::RadioButton("QoS 2##time", &qos_interval, 2);
+    ImGui::SetItemTooltip("2 = exactly once");
 
     // Choose to retain the message on the topic or not
     ImGui::SameLine();
     ImGui::Checkbox("Retain", &interval_retain);
+    ImGui::SetItemTooltip("Broker keeps the last message and sends it to new subscribers");
 
     ImGui::Spacing();
     ImGui::SeparatorText("Deep sleep interval");
@@ -377,6 +403,7 @@ void MQTTClient::draw_deepsleep_interval()
         if (i > 0)
             ImGui::SameLine();
         ImGui::RadioButton(label, &sleep_interval, intervals[i]);
+        ImGui::SetItemTooltip("ESP32 sleeps this long between measurements");
     }
 
     // Send again if the user changed the topic, interval, QoS or retain
@@ -392,3 +419,8 @@ void MQTTClient::draw_deepsleep_interval()
         publish(topics_time_pub[topic_pub_time_current], json, qos_interval, interval_retain);
     }
 }
+
+
+
+
+

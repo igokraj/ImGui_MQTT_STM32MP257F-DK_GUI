@@ -3,6 +3,8 @@
 #include "imgui.h"
 #include "poweroff.h"
 
+// ************* POWEROFF BUTTON ***************
+
 void power::poweroff()
 {
     const char *popup_name = "Confirm system shutdown";
@@ -11,6 +13,7 @@ void power::poweroff()
     {
         ImGui::OpenPopup(popup_name);
     }
+    ImGui::SetItemTooltip("Shuts down Linux on the board");
 
 
     if (ImGui::BeginPopupModal(popup_name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))

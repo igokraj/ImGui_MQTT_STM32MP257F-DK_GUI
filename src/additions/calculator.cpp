@@ -2,6 +2,8 @@
 #include "imgui.h"
 #include <stdio.h>
 
+// ************* CALCULATOR WINDOW ***************
+
 void Calculator::draw()
 {
 

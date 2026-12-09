@@ -3,6 +3,8 @@
 #include "imgui_stdlib.h" // InputText for std::string
 #include "nlohmann/json.hpp"
 
+// ************* START CALIBRATION ***************
+
 // function called by user by pressing the button
 void Predict::start_calibration(Machine &mach)
 {
@@ -14,6 +16,8 @@ void Predict::start_calibration(Machine &mach)
     mach.baseline.start_learning = false;
     mach.state = MachineState::CALIBRATION;
 }
+
+// ************* CALIBRATION ***************
 
 void Predict::calibrate(Machine &mach)
 {

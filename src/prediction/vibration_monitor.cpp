@@ -1,8 +1,11 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
 #include "implot.h"
+#include "colors/colors.h"
 #include "imgui_stdlib.h" // InputText for std::string
 #include <vector>
+
+// ************* MONITORING ***************
 
 void Predict::monitor(Machine &mach)
 {
@@ -73,6 +76,8 @@ void Predict::monitor(Machine &mach)
     }
 }
 
+// ************* MACHINE HEALTH STATUS ***************
+
 // return machine state based on average health_index in the monitor(...) function
 HealthStatus Predict::give_machine_state(double average, MachineConfig &cfg)
 {
@@ -89,6 +94,8 @@ HealthStatus Predict::give_machine_state(double average, MachineConfig &cfg)
         return HealthStatus::NORMAL;
     }
 }
+
+// ************* LINEAR REGRESSION ***************
 
 double Predict::linear_regression(const std::deque<HealthIndexPoint> &history)
 {
@@ -126,6 +133,8 @@ double Predict::linear_regression(const std::deque<HealthIndexPoint> &history)
     return a;
 }
 
+// ************* PREDICT DAYS LEFT ***************
+
 // return days left either for warning or alarm status based on the linear
 // regression function slope
 PredictionResult Predict::predict_days_left(double a, Machine &mach)
@@ -140,24 +149,27 @@ PredictionResult Predict::predict_days_left(double a, Machine &mach)
 
     double current = res.health_index_averaged;
 
+    // threshold already exceeded
+    if (current >= cfg.warning_health_index)
+        days.days_left_warning = 0.0;
+    if (current >= cfg.alarm_health_index)
+        days.days_left_alarm = 0.0;
+
     // health_index is not growing -> no threshold will be reached
     if (a <= 0.0)
     {
         return days;
     }
 
-    if (current >= cfg.warning_health_index)
-        days.days_left_warning = 0.0;
-    else
+    if (current < cfg.warning_health_index)
         days.days_left_warning = ((cfg.warning_health_index - current) / a) / 24.0;
-
-    if (current >= cfg.alarm_health_index)
-        days.days_left_alarm = 0.0;
-    else
+    if (current < cfg.alarm_health_index)
         days.days_left_alarm = ((cfg.alarm_health_index - current) / a) / 24.0;
 
     return days;
 }
+
+// ************* PREDICTION PLOT ***************
 
 void Predict::draw_prediction_plot(Machine &mach)
 {
@@ -174,10 +186,10 @@ void Predict::draw_prediction_plot(Machine &mach)
         ImPlotSpec threshold_spec;
         threshold_spec.Flags = ImPlotInfLinesFlags_Horizontal;
 
-        threshold_spec.LineColor = ImVec4(1.0f, 0.5f, 0.0f, 1.0f); // orange
+        threshold_spec.LineColor = ImVec4_orange;
         ImPlot::PlotInfLines("WARNING", &cfg.warning_health_index, 1, threshold_spec);
 
-        threshold_spec.LineColor = ImVec4(1.0f, 0.0f, 0.0f, 1.0f); // red
+        threshold_spec.LineColor = ImVec4_red;
         ImPlot::PlotInfLines("ALARM", &cfg.alarm_health_index, 1, threshold_spec);
 
         if (res.health_index_history.size() >= 2)
@@ -198,7 +210,7 @@ void Predict::draw_prediction_plot(Machine &mach)
             {
                 double a = res.health_index_growth;
 
-                double mean_x = 0.0, mean_y = 0.0; 
+                double mean_x = 0.0, mean_y = 0.0;
 
                 for (size_t k = 0; k < xs.size(); k++)
                 {
@@ -227,7 +239,7 @@ void Predict::draw_prediction_plot(Machine &mach)
                 // draw trend line
                 ImPlotSpec trend_spec;
 
-                trend_spec.LineColor = ImVec4(0.0f, 1.0f, 0.0f, 1.0f); // green
+                trend_spec.LineColor = ImVec4_green;
                 ImPlot::PlotLine("Trend", line_x, line_y, 2, trend_spec);
             }
         }

@@ -38,10 +38,14 @@
 #include "../libs/emscripten/emscripten_mainloop_stub.h"
 #endif
 
+// ************* GLFW ERROR CALLBACK ***************
+
 static void glfw_error_callback(int error, const char *description)
 {
     fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
+
+// ************* MAIN ***************
 
 // Main code
 int main(int, char **)

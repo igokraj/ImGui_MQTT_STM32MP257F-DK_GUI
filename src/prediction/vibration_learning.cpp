@@ -3,6 +3,8 @@
 #include "imgui_stdlib.h" // InputText for std::string
 #include <vector>
 
+// ************* START LEARNING ***************
+
 void Predict::start_learning(Machine &mach)
 {
     BaseLineStats &base = mach.baseline;
@@ -13,6 +15,8 @@ void Predict::start_learning(Machine &mach)
     base.phase_start_time_s = get_time_s();
     base.start_learning = true;
 }
+
+// ************* LEARNING ***************
 
 void Predict::learn(Machine &mach)
 {
