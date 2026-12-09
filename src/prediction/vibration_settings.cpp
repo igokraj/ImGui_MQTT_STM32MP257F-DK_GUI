@@ -8,7 +8,8 @@ void Predict::give_machine_data(Machine &mach)
     // Shorter name for the settings of this machine
     MachineConfig &cfg = mach.config;
 
-    ImGui::Text("Machine: %s", cfg.machine_ID.c_str());
+    ImGui::SeparatorText("Machine ID");
+    ImGui::Text("Machine: ID0%s", cfg.machine_ID.c_str());
     ImGui::Text("MQTT topic: %s", cfg.machine_topic.c_str());
 
     ImGui::SeparatorText("Standstill calibration");
@@ -215,12 +216,39 @@ void Predict::draw_config_table()
                     give_machine_data(machines[i]);
                 }
 
+                // ********** RESTART *************
+
                 ImGui::Spacing();
                 ImGui::SeparatorText("Restart system");
+
+                const char *popup_reset = "Confirm restart";
+
                 if (ImGui::Button("RESET"))
                 {
-                    reset_machine(machines[i]);
+                    ImGui::OpenPopup(popup_reset);
                 }
+
+                if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+                {
+
+                    ImGui::Text("Reset machine %d?", i + 1);
+                    ImGui::Text("All calibration and learning data will be lost...");
+                    ImGui::Spacing();
+
+                    if (ImGui::Button("Yes"))
+                    {
+                        reset_machine(machines[i]);
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel"))
+                    {
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::EndPopup();
+                }
+
+                // ********************************
 
                 ImGui::EndTabItem();
             }

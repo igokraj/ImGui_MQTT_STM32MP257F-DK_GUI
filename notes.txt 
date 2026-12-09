@@ -8,7 +8,7 @@ while true; do
   done
 
 
-  Komedna do testowania:
+  Komenda do testowania:
 
   PHASE_FILE=$(mktemp); echo stop > "$PHASE_FILE"
 (

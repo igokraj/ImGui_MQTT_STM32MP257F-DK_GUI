@@ -176,7 +176,15 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Subscription");
 
-    const char *topics_sub[] = {"", "machine/temperature", "machine/vib", "machine/ID01/vib", "machine/ID02/vib", "machine/ID03/vib"};
+    const char *topics_sub[] = {"",
+                                "machine/ID01/vib",
+                                "machine/ID02/vib",
+                                "machine/ID03/vib",
+                                "machine/ID01/temp",
+                                "machine/ID02/temp",
+                                "machine/ID03/temp"
+
+    };
     if (ImGui::Combo("Available topics##sub", &topic_current, topics_sub, IM_COUNTOF(topics_sub)))
     {
         snprintf(sub_input, sizeof(sub_input), "%s", topics_sub[topic_current]);
