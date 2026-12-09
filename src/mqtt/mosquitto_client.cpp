@@ -204,16 +204,19 @@ void MQTTClient::draw()
     {
         qos_changed = true;
     }
+    ImGui::SetItemTooltip("Max QoS the broker uses to deliver messages to you.\nReal QoS = lower of sender's and yours.");
     ImGui::SameLine();
     if (ImGui::RadioButton("QoS 1##sub", &qos_sub, 1))
     {
         qos_changed = true;
     }
+    ImGui::SetItemTooltip("Max QoS the broker uses to deliver messages to you.\nReal QoS = lower of sender's and yours.");
     ImGui::SameLine();
     if (ImGui::RadioButton("QoS 2##sub", &qos_sub, 2))
     {
         qos_changed = true;
     }
+    ImGui::SetItemTooltip("Max QoS the broker uses to deliver messages to you.\nReal QoS = lower of sender's and yours.");
 
     if (qos_changed && connected)
     {
@@ -343,7 +346,9 @@ void MQTTClient::draw_subscriptions()
     {
 
         ImGui::PushID((int)i);
-        if (ImGui::Button("X"))
+        bool unsubscribe = ImGui::Button("X");
+        ImGui::SetItemTooltip("Unsubscribe");
+        if (unsubscribe)
         {
             mosquitto_unsubscribe(mosq, nullptr, sub_topics[i].c_str());
             sub_topics.erase(sub_topics.begin() + i);
@@ -398,6 +403,7 @@ void MQTTClient::draw_deepsleep_interval()
         if (i > 0)
             ImGui::SameLine();
         ImGui::RadioButton(label, &sleep_interval, intervals[i]);
+        ImGui::SetItemTooltip("ESP32 sleeps this long between measurements");
     }
 
     // Send again if the user changed the topic, interval, QoS or retain

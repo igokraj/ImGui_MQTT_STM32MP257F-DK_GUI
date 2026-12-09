@@ -10,6 +10,7 @@ void MQTTClient::draw_history_received()
     {
         history_rec.clear();
     }
+    ImGui::SetItemTooltip("Clears only the list on the screen");
     ImGui::BeginChild("Received messages", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
 
     for (const auto &m : history_rec)
@@ -32,6 +33,7 @@ void MQTTClient::draw_history_published()
     {
         history_pub.clear();
     }
+    ImGui::SetItemTooltip("Clears only the list on the screen");
     ImGui::BeginChild("Published messages", ImVec2(0, 0), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar);
 
     for (const auto &m : history_pub)

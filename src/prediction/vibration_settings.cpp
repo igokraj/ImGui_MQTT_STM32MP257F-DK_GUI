@@ -158,7 +158,7 @@ void Predict::draw_config_table()
                 {
                     start_learning(machines[i]);
                 }
-                ImGui::SetItemTooltip("Machine must be RUNNING. Learns it's normal vibration");
+                ImGui::SetItemTooltip("Machine must be RUNNING. Learns its normal vibration");
             }
             else
             {
@@ -217,6 +217,9 @@ void Predict::draw_config_table()
         {
             ImGui::TextColored(ImVec4_green, "Machine is RUNNING");
         }
+        ImGui::SetItemTooltip("Running when RMS > %.3f\n(noise from calibration x %.1f)",
+                              machines[i].baseline.running_rms_threshold,
+                              machines[i].config.running_threshold_multiplier);
 
         ImGui::SeparatorText("Machine's state and prediction");
 
@@ -241,6 +244,9 @@ void Predict::draw_config_table()
         }
 
         ImGui::Text("Health index: %.2f", res.health_index_averaged);
+        ImGui::SetItemTooltip("1.00 = healthy machine\nWarning at %.2f, alarm at %.2f",
+                              machines[i].config.warning_health_index,
+                              machines[i].config.alarm_health_index);
 
         if (!res.start_prediction)
         {
@@ -248,7 +254,9 @@ void Predict::draw_config_table()
         }
 
         draw_days_left("Warning threshold", d.days_left_warning);
+        ImGui::SetItemTooltip("Estimate from the linear trend, not a guarantee");
         draw_days_left("Alarm threshold", d.days_left_alarm);
+        ImGui::SetItemTooltip("Estimate from the linear trend, not a guarantee");
 
         draw_prediction_plot(machines[i]);
         break;

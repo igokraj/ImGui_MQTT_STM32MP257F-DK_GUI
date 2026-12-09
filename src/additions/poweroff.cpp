@@ -13,6 +13,7 @@ void power::poweroff()
     {
         ImGui::OpenPopup(popup_name);
     }
+    ImGui::SetItemTooltip("Shuts down Linux on the board");
 
 
     if (ImGui::BeginPopupModal(popup_name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
