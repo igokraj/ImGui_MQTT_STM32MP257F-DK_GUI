@@ -1,6 +1,8 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
 
+static void draw_days_left(const char *label, double days);
+
 // ************* MACHINE SETTINGS ***************
 
 void Predict::give_machine_data(Machine &mach)
@@ -198,8 +200,8 @@ void Predict::draw_config_table()
                         ImGui::Text("Collecting history: %d points", (int)res.health_index_history.size());
                     }
 
-                    ImGui::Text("Days left to warning threshold: %.1f", d.days_left_warning);
-                    ImGui::Text("Days left to alarm threshold: %.1f", d.days_left_alarm);
+                    draw_days_left("Warning threshold", d.days_left_warning);
+                    draw_days_left("Alarm threshold", d.days_left_alarm);
 
                     draw_prediction_plot(machines[i]);
                     break;
@@ -275,4 +277,27 @@ void Predict::reset_machine(Machine &mach)
     mach.baseline = BaseLineStats{};
     mach.monitoring = MonitoringResult{};
     mach.state = MachineState::IDLE;
+}
+
+// *********** DRAW DAYS LEFT ************
+
+static void draw_days_left(const char *label, double days)
+{
+
+    if (days < 0.0)
+    {
+        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "%s: Stable", label);
+    }
+    else if (days == 0.0)
+    {
+        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "%s: Reached", label);
+    }
+    else if (days > 365.0)
+    {
+        ImGui::Text("%s: > 1 year", label);
+    }
+    else
+    {
+        ImGui::Text("%s: %.1f days", label, days);
+    }
 }

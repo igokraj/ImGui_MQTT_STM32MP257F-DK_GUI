@@ -140,20 +140,21 @@ PredictionResult Predict::predict_days_left(double a, Machine &mach)
 
     double current = res.health_index_averaged;
 
+    // threshold already exceeded
+    if (current >= cfg.warning_health_index)
+        days.days_left_warning = 0.0;
+    if (current >= cfg.alarm_health_index)
+        days.days_left_alarm = 0.0;
+
     // health_index is not growing -> no threshold will be reached
     if (a <= 0.0)
     {
         return days;
     }
 
-    if (current >= cfg.warning_health_index)
-        days.days_left_warning = 0.0;
-    else
+    if (current < cfg.warning_health_index)
         days.days_left_warning = ((cfg.warning_health_index - current) / a) / 24.0;
-
-    if (current >= cfg.alarm_health_index)
-        days.days_left_alarm = 0.0;
-    else
+    if (current < cfg.alarm_health_index)
         days.days_left_alarm = ((cfg.alarm_health_index - current) / a) / 24.0;
 
     return days;
@@ -198,7 +199,7 @@ void Predict::draw_prediction_plot(Machine &mach)
             {
                 double a = res.health_index_growth;
 
-                double mean_x = 0.0, mean_y = 0.0; 
+                double mean_x = 0.0, mean_y = 0.0;
 
                 for (size_t k = 0; k < xs.size(); k++)
                 {
