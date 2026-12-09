@@ -1,6 +1,7 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
 #include "implot.h"
+#include "colors/colors.h"
 #include "imgui_stdlib.h" // InputText for std::string
 #include <vector>
 
@@ -175,10 +176,10 @@ void Predict::draw_prediction_plot(Machine &mach)
         ImPlotSpec threshold_spec;
         threshold_spec.Flags = ImPlotInfLinesFlags_Horizontal;
 
-        threshold_spec.LineColor = ImVec4(1.0f, 0.5f, 0.0f, 1.0f); // orange
+        threshold_spec.LineColor = ImVec4_orange;
         ImPlot::PlotInfLines("WARNING", &cfg.warning_health_index, 1, threshold_spec);
 
-        threshold_spec.LineColor = ImVec4(1.0f, 0.0f, 0.0f, 1.0f); // red
+        threshold_spec.LineColor = ImVec4_red;
         ImPlot::PlotInfLines("ALARM", &cfg.alarm_health_index, 1, threshold_spec);
 
         if (res.health_index_history.size() >= 2)
@@ -228,7 +229,7 @@ void Predict::draw_prediction_plot(Machine &mach)
                 // draw trend line
                 ImPlotSpec trend_spec;
 
-                trend_spec.LineColor = ImVec4(0.0f, 1.0f, 0.0f, 1.0f); // green
+                trend_spec.LineColor = ImVec4_green;
                 ImPlot::PlotLine("Trend", line_x, line_y, 2, trend_spec);
             }
         }

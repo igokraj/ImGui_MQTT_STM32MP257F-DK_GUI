@@ -1,7 +1,9 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
+#include "colors/colors.h"
 
 static void draw_days_left(const char *label, double days);
+static void draw_status_diode(ImU32 colour);
 
 // ************* MACHINE SETTINGS ***************
 
@@ -180,13 +182,19 @@ void Predict::draw_config_table()
                     switch (res.health_status)
                     {
                     case HealthStatus::NORMAL:
-                        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "Status: NORMAL");
+                        ImGui::TextColored(ImVec4_green, "Status: NORMAL");
+                        ImGui::SameLine();
+                        draw_status_diode(ImU32_green);
                         break;
                     case HealthStatus::WARNING:
-                        ImGui::TextColored(ImVec4(1.0f, 0.5f, 0.0f, 1.0f), "Status: WARNING");
+                        ImGui::TextColored(ImVec4_orange, "Status: WARNING");
+                        ImGui::SameLine();
+                        draw_status_diode(ImU32_orange);
                         break;
                     case HealthStatus::ALARM:
-                        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "Status: ALARM");
+                        ImGui::TextColored(ImVec4_red, "Status: ALARM");
+                        ImGui::SameLine();
+                        draw_status_diode(ImU32_red);
                         break;
                     default:
                         ImGui::Text("Status: UNKNOWN");
@@ -286,11 +294,11 @@ static void draw_days_left(const char *label, double days)
 
     if (days < 0.0)
     {
-        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "%s: Stable", label);
+        ImGui::TextColored(ImVec4_green, "%s: Stable", label);
     }
     else if (days == 0.0)
     {
-        ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "%s: Reached", label);
+        ImGui::TextColored(ImVec4_red, "%s: Reached", label);
     }
     else if (days > 365.0)
     {
@@ -300,4 +308,16 @@ static void draw_days_left(const char *label, double days)
     {
         ImGui::Text("%s: %.1f days", label, days);
     }
+}
+
+// *********** DRAW STATUS DIODE ************
+
+static void draw_status_diode(ImU32 colour)
+{
+    ImVec2 min = ImGui::GetItemRectMin();
+    ImVec2 max = ImGui::GetItemRectMax();
+    float radius = ImGui::GetTextLineHeight() * 0.5;
+    float padding = ImGui::GetStyle().ItemSpacing.x;
+    ImVec2 center = ImVec2(max.x + padding + radius, (min.y + max.y) * 0.5f);
+    ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, colour);
 }

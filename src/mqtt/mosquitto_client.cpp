@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <implot.h>
 #include "vibration_prediction.h"
+#include "colors/colors.h"
 
 // ************* CONSTRUCTOR AND DESTRUCTOR ***************
 
@@ -162,12 +163,12 @@ void MQTTClient::draw()
 
     if (connected)
     {
-        ImGui::TextColored(ImVec4(0, 1, 0, 1), "Connected");
+        ImGui::TextColored(ImVec4_green, "Connected");
         ImGui::Text("Connected to %s:%d", host.c_str(), port);
     }
     else
     {
-        ImGui::TextColored(ImVec4(1, 0, 0, 1), "Disconnected");
+        ImGui::TextColored(ImVec4_red, "Disconnected");
         ImGui::Text("Trying to connect to %s:%d...", host.c_str(), port);
     }
 
@@ -258,12 +259,12 @@ void MQTTClient::draw()
 
     if (connected)
     {
-        ImGui::GetWindowDrawList()->AddCircle(center, radius, IM_COL32(0, 255, 0, 255)); // green
+        ImGui::GetWindowDrawList()->AddCircle(center, radius, ImU32_green);
         if (msg_delivered)
         {
             // Light the diode for 100 ms for every message delivered
             auto now = std::chrono::steady_clock::now();
-            ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, IM_COL32(0, 255, 0, 255));
+            ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, ImU32_green);
             if (now - last_msg_time >= std::chrono::milliseconds(100))
             {
                 msg_delivered = false;
@@ -272,7 +273,7 @@ void MQTTClient::draw()
     }
     else
     {
-        ImGui::GetWindowDrawList()->AddCircle(center, radius, IM_COL32(255, 0, 0, 255)); // red
+        ImGui::GetWindowDrawList()->AddCircle(center, radius, ImU32_red);
     }
 
     ImGui::Text("Topic: %s", last_topic.c_str());
