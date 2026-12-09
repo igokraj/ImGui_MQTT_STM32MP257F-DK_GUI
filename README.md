@@ -1,10 +1,10 @@
 # STM32MP257F GUI
 
-ImGui desktop app for the STM32MP257F-DK board: an MQTT panel for subscribing and publishing, message logs, plots (ImPlot), and deep sleep interval control for the sensor devices.
+ImGui desktop app for the STM32MP257F-DK board: an MQTT panel for subscribing and publishing, message logs, plots (ImPlot), and deep sleep interval control for the sensor devices. It also predicts machine maintenance from ESP32 vibration data (calibration, learning, health index trend and time left to warning/alarm) for many machines at once.
 
 It connects to a local Mosquitto broker on `localhost:1883`.
 
+![Whole GUI](docs/screenshot_gui.png)
 
-![Vibration prediction settings](docs/screenshot_prediction.png)
 
 Dear ImGui and ImPlot are licensed under the MIT license (see `external/imgui/LICENSE.txt` and `external/ImPlot/LICENSE`); this project is MIT licensed as well (see `LICENSE`).
