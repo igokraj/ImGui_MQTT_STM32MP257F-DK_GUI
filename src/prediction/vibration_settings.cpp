@@ -4,6 +4,7 @@
 
 static void draw_days_left(const char *label, double days);
 static void draw_status_diode(ImU32 colour);
+static void draw_tab_dot(Machine &mach);
 
 // ************* MACHINE SETTINGS ***************
 
@@ -87,12 +88,18 @@ void Predict::draw_config_table()
     ImGui::SeparatorText("Machines");
     if (ImGui::BeginTabBar("Machines"))
     {
+
         for (int i = 0; i < machine_count; i++)
         {
             char label[32];
-            snprintf(label, sizeof(label), "Machine %d", i + 1);
 
-            if (ImGui::BeginTabItem(label))
+            snprintf(label, sizeof(label), "Machine %d    ###machine%d", i + 1, i);
+
+            bool open = ImGui::BeginTabItem(label);
+
+            draw_tab_dot(machines[i]);
+
+            if (open)
             {
                 switch (machines[i].state)
                 {
@@ -329,4 +336,36 @@ static void draw_status_diode(ImU32 colour)
     float padding = ImGui::GetStyle().ItemSpacing.x;
     ImVec2 center = ImVec2(max.x + padding + radius, (min.y + max.y) * 0.5f);
     ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, colour);
+}
+
+// *********** DRAW TAB DOT ************
+
+static void draw_tab_dot(Machine &mach)
+{
+    // the last item is the tab
+    ImVec2 min = ImGui::GetItemRectMin();
+    ImVec2 max = ImGui::GetItemRectMax();
+    float radius = ImGui::GetTextLineHeight() * 0.3f;
+    float padding = ImGui::GetStyle().FramePadding.x;
+    ImVec2 center = ImVec2(max.x - padding - radius, (min.y + max.y) * 0.5f);
+
+    ImDrawList *draw = ImGui::GetWindowDrawList();
+
+    switch (mach.monitoring.health_status)
+    {
+    case HealthStatus::NORMAL:
+        draw->AddCircleFilled(center, radius, ImU32_green);
+        break;
+    case HealthStatus::WARNING:
+        draw->AddCircleFilled(center, radius, ImU32_orange);
+        break;
+    case HealthStatus::ALARM:
+        draw->AddCircleFilled(center, radius, ImU32_red);
+        break;
+    case HealthStatus::UNKNOWN:
+        draw->AddCircleFilled(center, radius, ImU32_black);
+        break;
+    default:
+        break;
+    }
 }
