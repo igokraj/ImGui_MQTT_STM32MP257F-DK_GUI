@@ -178,6 +178,15 @@ void Predict::draw_config_table()
                     MonitoringResult &res = machines[i].monitoring;
                     PredictionResult &d = machines[i].days;
 
+                    if (!res.is_machine_running)
+                    {
+                        ImGui::TextColored(ImVec4_green, "Machine is STOPPED");
+                    }
+                    else
+                    {
+                        ImGui::TextColored(ImVec4_orange, "Machine is RUNNING");
+                    }
+
                     // machine status with colour
                     switch (res.health_status)
                     {
