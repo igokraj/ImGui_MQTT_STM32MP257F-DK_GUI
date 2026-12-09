@@ -3,6 +3,8 @@
 #include <ctime>
 #include <vector>
 
+// ************* CLOCK WINDOW ***************
+
 void Clock::draw()
 {
 

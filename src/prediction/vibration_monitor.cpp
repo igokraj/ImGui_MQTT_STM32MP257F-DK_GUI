@@ -5,6 +5,8 @@
 #include "imgui_stdlib.h" // InputText for std::string
 #include <vector>
 
+// ************* MONITORING ***************
+
 void Predict::monitor(Machine &mach)
 {
 
@@ -74,6 +76,8 @@ void Predict::monitor(Machine &mach)
     }
 }
 
+// ************* MACHINE HEALTH STATUS ***************
+
 // return machine state based on average health_index in the monitor(...) function
 HealthStatus Predict::give_machine_state(double average, MachineConfig &cfg)
 {
@@ -90,6 +94,8 @@ HealthStatus Predict::give_machine_state(double average, MachineConfig &cfg)
         return HealthStatus::NORMAL;
     }
 }
+
+// ************* LINEAR REGRESSION ***************
 
 double Predict::linear_regression(const std::deque<HealthIndexPoint> &history)
 {
@@ -127,6 +133,8 @@ double Predict::linear_regression(const std::deque<HealthIndexPoint> &history)
     return a;
 }
 
+// ************* PREDICT DAYS LEFT ***************
+
 // return days left either for warning or alarm status based on the linear
 // regression function slope
 PredictionResult Predict::predict_days_left(double a, Machine &mach)
@@ -160,6 +168,8 @@ PredictionResult Predict::predict_days_left(double a, Machine &mach)
 
     return days;
 }
+
+// ************* PREDICTION PLOT ***************
 
 void Predict::draw_prediction_plot(Machine &mach)
 {

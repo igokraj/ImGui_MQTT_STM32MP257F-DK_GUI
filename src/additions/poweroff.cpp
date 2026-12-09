@@ -3,6 +3,8 @@
 #include "imgui.h"
 #include "poweroff.h"
 
+// ************* POWEROFF BUTTON ***************
+
 void power::poweroff()
 {
     const char *popup_name = "Confirm system shutdown";
