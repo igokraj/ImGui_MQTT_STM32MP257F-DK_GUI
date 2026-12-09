@@ -14,7 +14,7 @@ void Predict::give_machine_data(Machine &mach)
     MachineConfig &cfg = mach.config;
 
     ImGui::SeparatorText("Machine ID");
-    ImGui::Text("Machine: ID0%s", cfg.machine_ID.c_str());
+    ImGui::Text("Machine: ID%s", cfg.machine_ID.c_str());
     ImGui::Text("MQTT topic: %s", cfg.machine_topic.c_str());
 
     ImGui::SeparatorText("Standstill calibration");
@@ -88,251 +88,261 @@ void Predict::draw_config_table()
     draw_error();
 
     ImGui::SeparatorText("Machines");
-    if (ImGui::BeginTabBar("Machines"))
+
+    // ---------- LEFT: list of machines ----------
+
+    ImGui::BeginChild("machine_list", ImVec2(300, 0),
+                      ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
+
+    for (int i = 0; i < machine_count; i++)
     {
+        char label[32];
+        snprintf(label, sizeof(label), "Machine %d ", i + 1);
 
-        for (int i = 0; i < machine_count; i++)
+        if (ImGui::Selectable(label, selected_machine == i))
         {
-            char label[32];
-
-            snprintf(label, sizeof(label), "Machine %d    ###machine%d", i + 1, i);
-
-            bool open = ImGui::BeginTabItem(label);
-
-            draw_tab_dot(machines[i]);
-
-            if (open)
-            {
-                switch (machines[i].state)
-                {
-                case MachineState::IDLE:
-                {
-                    ImGui::Text("STOP the machine and press \"CALIBRATE\"");
-                    if (ImGui::Button("CALIBRATE"))
-                    {
-                        start_calibration(machines[i]);
-                    }
-                    break;
-                }
-
-                case MachineState::CALIBRATION:
-
-                {
-                    int samples = machines[i].baseline.standstill_rms.sample_count();
-                    int total = machines[i].config.min_noise_calibration_samples;
-
-                    ImGui::Text("Keep the machine stopped, calibrating...");
-                    ImGui::ProgressBar((float)samples / total);
-                    ImGui::Text("Samples: %d / %d", samples, total);
-                    break;
-                }
-
-                case MachineState::LEARNING:
-                {
-                    if (machines[i].baseline.calibrating_finished)
-                    {
-                        if (!machines[i].baseline.start_learning)
-                        {
-                            ImGui::Text("Machine is calibrated");
-                            ImGui::Text("Start the machine and press \"LEARNING\" button to start learning");
-                            if (ImGui::Button("LEARNING"))
-                            {
-                                start_learning(machines[i]);
-                            }
-                        }
-                        else
-                        {
-                            // SAMPLES BAR
-
-                            int samples = machines[i].baseline.healthy_rms.sample_count();
-                            int total = machines[i].config.min_learning_measurements;
-
-                            // TIME BAR
-
-                            // get the learning phase start time
-                            double start_time = machines[i].baseline.phase_start_time_s;
-                            // h -> s (how much time must pass)
-                            double learning_time_s = machines[i].config.min_learning_time_h * 3600.0;
-                            double elapsed_s = get_time_s() - start_time;
-
-                            ImGui::Text("System is learning...");
-
-                            ImGui::SeparatorText("Time:");
-                            if (elapsed_s < learning_time_s)
-                            {
-                                ImGui::ProgressBar(elapsed_s / learning_time_s);
-                            }
-                            else
-                            {
-                                ImGui::Text("Learning time passed");
-                            }
-
-                            ImGui::SeparatorText("Samples:");
-                            if (samples < total)
-                            {
-                                ImGui::ProgressBar((float)samples / total);
-                                ImGui::Text("Samples: %d / %d", samples, total);
-                            }
-                            else
-                            {
-                                ImGui::Text("Samples collected");
-                            }
-                        }
-                    }
-                    break;
-                }
-
-                case MachineState::PREDICTING:
-                {
-                    MonitoringResult &res = machines[i].monitoring;
-                    PredictionResult &d = machines[i].days;
-
-                    ImGui::SeparatorText("Machine ON/OFF");
-
-                    if (!res.is_machine_running)
-                    {
-                        ImGui::TextColored(ImVec4_orange, "Machine is STOPPED");
-                    }
-                    else
-                    {
-                        ImGui::TextColored(ImVec4_green, "Machine is RUNNING");
-                    }
-
-                    ImGui::SeparatorText("Machine's state and prediction");
-
-                    // machine status with colour
-                    switch (res.health_status)
-                    {
-                    case HealthStatus::NORMAL:
-                        ImGui::TextColored(ImVec4_green, "Status: NORMAL");
-                        draw_status_diode(ImU32_green);
-                        break;
-                    case HealthStatus::WARNING:
-                        ImGui::TextColored(ImVec4_orange, "Status: WARNING");
-                        draw_status_diode(ImU32_orange);
-                        break;
-                    case HealthStatus::ALARM:
-                        ImGui::TextColored(ImVec4_red, "Status: ALARM");
-                        draw_status_diode(ImU32_red);
-                        break;
-                    default:
-                        ImGui::Text("Status: UNKNOWN");
-                        break;
-                    }
-
-                    ImGui::Text("Health index: %.2f", res.health_index_averaged);
-
-                    if (!res.start_prediction)
-                    {
-                        ImGui::Text("Collecting history: %d points", (int)res.health_index_history.size());
-                    }
-
-                    draw_days_left("Warning threshold", d.days_left_warning);
-                    draw_days_left("Alarm threshold", d.days_left_alarm);
-
-                    draw_prediction_plot(machines[i]);
-                    break;
-                }
-
-                default:
-                    break;
-                }
-
-                // Content of the tab for machines[i]
-                if (machines[i].state != MachineState::PREDICTING ||
-                    ImGui::CollapsingHeader("Settings"))
-                {
-                    give_machine_data(machines[i]);
-                }
-
-                // ********** RESTART THE LEARNING PROCESS *************
-
-                ImGui::Spacing();
-                ImGui::SeparatorText("Relearn system");
-
-                const char *popup_relearn = "Confirm relearn";
-
-                if (ImGui::Button("Relearn"))
-                {
-                    if (machines[i].state != MachineState::PREDICTING)
-                    {
-                        draw_error("There is nothing to relearn, finish the learning first...");
-                    }
-                    else
-                    {
-                        ImGui::OpenPopup(popup_relearn);
-                    }
-                }
-
-                if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-                {
-
-                    ImGui::Text("Relearn machine %d?", i + 1);
-                    ImGui::Text("All learning data will be lost...");
-                    ImGui::Spacing();
-
-                    if (ImGui::Button("Yes"))
-                    {
-                        relearn_machine(machines[i]);
-                        ImGui::CloseCurrentPopup();
-                    }
-                    ImGui::SameLine();
-                    if (ImGui::Button("Cancel"))
-                    {
-                        ImGui::CloseCurrentPopup();
-                    }
-                    ImGui::EndPopup();
-                }
-
-                // ********************************
-
-                // ********** RESTART THE WHOLE PROCESS *************
-
-                ImGui::Spacing();
-                ImGui::SeparatorText("Restart system");
-
-                const char *popup_reset = "Confirm restart";
-
-                if (ImGui::Button("RESET"))
-                {
-                    if (machines[i].state == MachineState::IDLE)
-                    {
-                        draw_error("There is nothing to reset...");
-                    }
-                    else
-                    {
-                        ImGui::OpenPopup(popup_reset);
-                    }
-                }
-
-                if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-                {
-
-                    ImGui::Text("Reset machine %d?", i + 1);
-                    ImGui::Text("All calibration, learning and prediction data will be lost...");
-                    ImGui::Spacing();
-
-                    if (ImGui::Button("Yes"))
-                    {
-                        reset_machine(machines[i]);
-                        ImGui::CloseCurrentPopup();
-                    }
-                    ImGui::SameLine();
-                    if (ImGui::Button("Cancel"))
-                    {
-                        ImGui::CloseCurrentPopup();
-                    }
-                    ImGui::EndPopup();
-                }
-
-                // ********************************
-
-                ImGui::EndTabItem();
-            }
+            selected_machine = i;
         }
 
-        ImGui::EndTabBar();
+        // dot at the right edge of the row, for every machine
+        draw_tab_dot(machines[i]);
     }
+
+    ImGui::EndChild();
+
+    ImGui::SameLine();
+
+    // ---------- RIGHT: details of the selected machine ----------
+
+    ImGui::BeginChild("machine_details", ImVec2(0, 0), ImGuiChildFlags_Borders);
+
+    int i = selected_machine;
+
+    switch (machines[i].state)
+    {
+    case MachineState::IDLE:
+    {
+        ImGui::Text("STOP the machine and press \"CALIBRATE\"");
+        if (ImGui::Button("CALIBRATE"))
+        {
+            start_calibration(machines[i]);
+        }
+        break;
+    }
+
+    case MachineState::CALIBRATION:
+
+    {
+        int samples = machines[i].baseline.standstill_rms.sample_count();
+        int total = machines[i].config.min_noise_calibration_samples;
+
+        ImGui::Text("Keep the machine stopped, calibrating...");
+        ImGui::ProgressBar((float)samples / total);
+        ImGui::Text("Samples: %d / %d", samples, total);
+        break;
+    }
+
+    case MachineState::LEARNING:
+    {
+        if (machines[i].baseline.calibrating_finished)
+        {
+            if (!machines[i].baseline.start_learning)
+            {
+                ImGui::Text("Machine is calibrated");
+                ImGui::Text("Start the machine and press \"LEARNING\" button to start learning");
+                if (ImGui::Button("LEARNING"))
+                {
+                    start_learning(machines[i]);
+                }
+            }
+            else
+            {
+                // SAMPLES BAR
+
+                int samples = machines[i].baseline.healthy_rms.sample_count();
+                int total = machines[i].config.min_learning_measurements;
+
+                // TIME BAR
+
+                // get the learning phase start time
+                double start_time = machines[i].baseline.phase_start_time_s;
+                // h -> s (how much time must pass)
+                double learning_time_s = machines[i].config.min_learning_time_h * 3600.0;
+                double elapsed_s = get_time_s() - start_time;
+
+                ImGui::Text("System is learning...");
+
+                ImGui::SeparatorText("Time:");
+                if (elapsed_s < learning_time_s)
+                {
+                    ImGui::ProgressBar(elapsed_s / learning_time_s);
+                }
+                else
+                {
+                    ImGui::Text("Learning time passed");
+                }
+
+                ImGui::SeparatorText("Samples:");
+                if (samples < total)
+                {
+                    ImGui::ProgressBar((float)samples / total);
+                    ImGui::Text("Samples: %d / %d", samples, total);
+                }
+                else
+                {
+                    ImGui::Text("Samples collected");
+                }
+            }
+        }
+        break;
+    }
+
+    case MachineState::PREDICTING:
+    {
+        MonitoringResult &res = machines[i].monitoring;
+        PredictionResult &d = machines[i].days;
+
+        ImGui::SeparatorText("Machine ON/OFF");
+
+        if (!res.is_machine_running)
+        {
+            ImGui::TextColored(ImVec4_orange, "Machine is STOPPED");
+        }
+        else
+        {
+            ImGui::TextColored(ImVec4_green, "Machine is RUNNING");
+        }
+
+        ImGui::SeparatorText("Machine's state and prediction");
+
+        // machine status with colour
+        switch (res.health_status)
+        {
+        case HealthStatus::NORMAL:
+            ImGui::TextColored(ImVec4_green, "Status: NORMAL");
+            draw_status_diode(ImU32_green);
+            break;
+        case HealthStatus::WARNING:
+            ImGui::TextColored(ImVec4_orange, "Status: WARNING");
+            draw_status_diode(ImU32_orange);
+            break;
+        case HealthStatus::ALARM:
+            ImGui::TextColored(ImVec4_red, "Status: ALARM");
+            draw_status_diode(ImU32_red);
+            break;
+        default:
+            ImGui::Text("Status: UNKNOWN");
+            break;
+        }
+
+        ImGui::Text("Health index: %.2f", res.health_index_averaged);
+
+        if (!res.start_prediction)
+        {
+            ImGui::Text("Collecting history: %d points", (int)res.health_index_history.size());
+        }
+
+        draw_days_left("Warning threshold", d.days_left_warning);
+        draw_days_left("Alarm threshold", d.days_left_alarm);
+
+        draw_prediction_plot(machines[i]);
+        break;
+    }
+
+    default:
+        break;
+    }
+
+    // Content of the tab for machines[i]
+    if (machines[i].state != MachineState::PREDICTING ||
+        ImGui::CollapsingHeader("Settings"))
+    {
+        give_machine_data(machines[i]);
+    }
+
+    // ********** RESTART THE LEARNING PROCESS *************
+
+    ImGui::Spacing();
+    ImGui::SeparatorText("Relearn system");
+
+    const char *popup_relearn = "Confirm relearn";
+
+    if (ImGui::Button("Relearn"))
+    {
+        if (machines[i].state != MachineState::PREDICTING)
+        {
+            draw_error("There is nothing to relearn, finish the learning first...");
+        }
+        else
+        {
+            ImGui::OpenPopup(popup_relearn);
+        }
+    }
+
+    if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+
+        ImGui::Text("Relearn machine %d?", i + 1);
+        ImGui::Text("All learning data will be lost...");
+        ImGui::Spacing();
+
+        if (ImGui::Button("Yes"))
+        {
+            relearn_machine(machines[i]);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
+    // ********************************
+
+    // ********** RESTART THE WHOLE PROCESS *************
+
+    ImGui::Spacing();
+    ImGui::SeparatorText("Restart system");
+
+    const char *popup_reset = "Confirm restart";
+
+    if (ImGui::Button("RESET"))
+    {
+        if (machines[i].state == MachineState::IDLE)
+        {
+            draw_error("There is nothing to reset...");
+        }
+        else
+        {
+            ImGui::OpenPopup(popup_reset);
+        }
+    }
+
+    if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+
+        ImGui::Text("Reset machine %d?", i + 1);
+        ImGui::Text("All calibration, learning and prediction data will be lost...");
+        ImGui::Spacing();
+
+        if (ImGui::Button("Yes"))
+        {
+            reset_machine(machines[i]);
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
+    // ********************************
+
+    ImGui::EndChild();
 }
 
 // ************* RESET MACHINE ***************

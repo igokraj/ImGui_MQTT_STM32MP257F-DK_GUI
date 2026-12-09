@@ -177,18 +177,22 @@ void MQTTClient::draw()
     ImGui::Spacing();
     ImGui::SeparatorText("Subscription");
 
-    const char *topics_sub[] = {"",
-                                "machine/ID01/vib",
-                                "machine/ID02/vib",
-                                "machine/ID03/vib",
-                                "machine/ID01/temp",
-                                "machine/ID02/temp",
-                                "machine/ID03/temp"
-
-    };
-    if (ImGui::Combo("Available topics##sub", &topic_current, topics_sub, IM_COUNTOF(topics_sub)))
+    // list of machine topics
+    if (ImGui::BeginCombo("Available topics##sub", sub_input))
     {
-        snprintf(sub_input, sizeof(sub_input), "%s", topics_sub[topic_current]);
+        for (int i = 1; i <= Predict::machine_count; i++)
+        {
+            char topic[32];
+            snprintf(topic, sizeof(topic), "machine/ID%02d/vib", i);
+
+            bool selected = (strcmp(sub_input, topic) == 0);
+            if (ImGui::Selectable(topic, selected))
+            {
+                // copy the chosen topic to the input field below
+                snprintf(sub_input, sizeof(sub_input), "%s", topic);
+            }
+        }
+        ImGui::EndCombo();
     }
 
     ImGui::Text("You can also type your topic below");
@@ -401,3 +405,8 @@ void MQTTClient::draw_deepsleep_interval()
         publish(topics_time_pub[topic_pub_time_current], json, qos_interval, interval_retain);
     }
 }
+
+
+
+
+

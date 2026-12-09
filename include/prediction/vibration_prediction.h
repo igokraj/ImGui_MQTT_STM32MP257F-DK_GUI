@@ -201,6 +201,8 @@ class Predict
 {
 
 public:
+    static const int machine_count = 70; // also used for the MQTT topic list
+
     // Starting names and topics of the machines
     Predict()
     {
@@ -211,7 +213,7 @@ public:
             machines[i].config.machine_ID = std::to_string(id);
 
             char topic[32];
-            snprintf(topic, sizeof(topic), "machine/ID0%d/vib", id);
+            snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
             machines[i].config.machine_topic = topic;
         }
     }
@@ -255,6 +257,6 @@ public:
     void draw_prediction_plot(Machine &mach);
 
 private:
-    static const int machine_count = 3;
     Machine machines[machine_count];
+    int selected_machine = 0; // index of the machine shown in the details panel
 };
