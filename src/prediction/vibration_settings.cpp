@@ -187,11 +187,11 @@ void Predict::draw_config_table()
 
                     if (!res.is_machine_running)
                     {
-                        ImGui::TextColored(ImVec4_green, "Machine is STOPPED");
+                        ImGui::TextColored(ImVec4_orange, "Machine is STOPPED");
                     }
                     else
                     {
-                        ImGui::TextColored(ImVec4_orange, "Machine is RUNNING");
+                        ImGui::TextColored(ImVec4_green, "Machine is RUNNING");
                     }
 
                     // machine status with colour
@@ -199,17 +199,14 @@ void Predict::draw_config_table()
                     {
                     case HealthStatus::NORMAL:
                         ImGui::TextColored(ImVec4_green, "Status: NORMAL");
-                        ImGui::SameLine();
                         draw_status_diode(ImU32_green);
                         break;
                     case HealthStatus::WARNING:
                         ImGui::TextColored(ImVec4_orange, "Status: WARNING");
-                        ImGui::SameLine();
                         draw_status_diode(ImU32_orange);
                         break;
                     case HealthStatus::ALARM:
                         ImGui::TextColored(ImVec4_red, "Status: ALARM");
-                        ImGui::SameLine();
                         draw_status_diode(ImU32_red);
                         break;
                     default:
@@ -319,6 +316,14 @@ static void draw_days_left(const char *label, double days)
     else if (days > 365.0)
     {
         ImGui::Text("%s: > 1 year", label);
+    }
+    else if (days < 1.0)
+    {
+        ImGui::Text("%s: %.1f h", label, days * 24.0);
+    }
+    else if (days < 1.0 / 24.0)
+    {
+        ImGui::Text("%s: %.1f min", label, days * 24.0 * 60.0);
     }
     else
     {
