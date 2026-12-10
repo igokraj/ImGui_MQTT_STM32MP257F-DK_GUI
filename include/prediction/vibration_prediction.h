@@ -8,6 +8,8 @@
 #include <algorithm>
 #include "math.h"
 #include "nlohmann/json.hpp"
+#include <fstream>
+#include <filesystem>
 
 enum class MachineState : std::uint8_t
 {
@@ -217,6 +219,11 @@ public:
             snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
             machines[i].config.machine_topic = topic;
         }
+
+        if (!std::filesystem::exists(settings_dir))
+        {
+            std::filesystem::create_directories(settings_dir);
+        }
     }
     ~Predict() = default;
 
@@ -251,17 +258,20 @@ public:
     // Relearn
     void relearn_machine(Machine &mach);
 
-    // Error popup
+    // Error and info popup
     void draw_error(const char *msg = nullptr);
+    void draw_info(const char *msg = nullptr);
 
     // Prediction plot
     void draw_prediction_plot(Machine &mach);
 
     // Save settings to json
-    void save_settings(Machine &mach, std::vector<nlohmann::json> &json_list, const std::string &name);
+    void save_settings(Machine &mach, const std::string &name);
 
-    private:
+private:
     Machine machines[machine_count];
     int selected_machine = 0; // index of the machine shown in the details panel
-    std::vector<nlohmann::json> json_settings_list;
+    // folder next to the program file (/proc/self/exe = link to the running program)
+    std::filesystem::path settings_dir =
+        std::filesystem::read_symlink("/proc/self/exe").parent_path() / "User_settings_dir";
 };
