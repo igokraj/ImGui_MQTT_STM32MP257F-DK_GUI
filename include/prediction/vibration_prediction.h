@@ -283,12 +283,15 @@ public:
 
     // add or remove machine
     void add_machine();
-    bool remove_machine(int index); 
+    bool remove_machine(int clicked_machine); 
 
 
 private:
     std::vector<Machine> machines;
+
     int selected_machine = 0; // index of the machine shown in the details panel
+
+    int machine_to_remove = -1; // none at the start
 
     // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path settings_dir =

@@ -96,7 +96,7 @@ void Predict::draw_config_table()
 
     // ---------- LEFT: list of machines ----------
 
-    ImGui::BeginChild("machine_list", ImVec2(300, 0),
+    ImGui::BeginChild("machine_list", ImVec2(360, 0),
                       ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
 
     const char *popup_remove = "Confirm remove machine";
@@ -106,15 +106,18 @@ void Predict::draw_config_table()
         // each machine has a button to remove it (the popup is drawn once, after the loop)
         if (ImGui::Button(("X##" + std::to_string(i)).c_str()))
         {
+            // this variable is obligatory in this case because
+            // the popup window with the confirmation is outside the for loop
+            machine_to_remove = i; // remember which machine has been clicked
             ImGui::OpenPopup(popup_remove);
         }
         ImGui::SetItemTooltip("Removes this machine");
 
         ImGui::SameLine();
 
-        // !!! After removing a machine other ID do not change their IDs to follow up the order
+        // !!! After removing a machine, the other machines keep their IDs (they are not renumbered)
         char label[32];
-        snprintf(label, sizeof(label), "Machine ID%s", machines[i].config.machine_ID.c_str());
+        snprintf(label, sizeof(label), "Machine ID%s    ", machines[i].config.machine_ID.c_str()); // spaces = room for the dot
 
         if (ImGui::Selectable(label, selected_machine == i))
         {
@@ -132,12 +135,14 @@ void Predict::draw_config_table()
 
     if (ImGui::BeginPopupModal(popup_remove, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::Text("Remove machine?");
+        ImGui::Text("Remove machine ID%s?", machines[machine_to_remove].config.machine_ID.c_str());
         ImGui::Text("All the data will be lost...");
         ImGui::Spacing();
 
         if (ImGui::Button("Yes"))
         {
+            remove_machine(machine_to_remove);
+            machine_to_remove = -1; // reset the variable
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -652,7 +657,7 @@ static void draw_tab_dot_vib(Machine &mach)
 // adds machine to the machines vector
 void Predict::add_machine()
 {
-    Machine new_machine; // defautl settings
+    Machine new_machine; // default settings
 
     int id = next_id;
     next_id++;
@@ -672,7 +677,46 @@ void Predict::add_machine()
 // *********** REMOVE MACHINE ************
 
 // returns false if the machine can't be removed
-bool Predict::remove_machine(int index)
+// returns true if it was removed successfully
+bool Predict::remove_machine(int clicked_machine)
 {
+    if (machines.size() <= 1)
+    {
+        draw_error("At least one machine must stay...");
+        return false;
+    }
+
+    machines.erase(machines.begin() + clicked_machine);
+
+
+
+    // selected machine was after the removed one -> it moved one place up
+
+    /* EXAMPLE
+
+    Let's say we have 4 people in the queue
+    1. a
+    2. b -> to be removed
+    3. c
+    4. d -> selected
+
+    so...
+
+    d was at the fourth spot and after the removal of b it is at the third spot
+
+    that's why we need to manually change the selected number
+
+    */
+    if (selected_machine > clicked_machine)
+    {
+        selected_machine--;
+    }
+
+    // machine was the last one -> select the last one
+    if (selected_machine >= (int)machines.size())
+    {
+        selected_machine = (int)machines.size() - 1;
+    }
+
     return true;
 }

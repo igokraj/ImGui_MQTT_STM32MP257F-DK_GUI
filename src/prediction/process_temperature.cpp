@@ -24,7 +24,7 @@ void Predict::draw_temp_table()
     for (int i = 0; i < (int)machines.size(); i++)
     {
         char label[32];
-        snprintf(label, sizeof(label), "Machine %d", i + 1);
+        snprintf(label, sizeof(label), "Machine ID%s    ", machines[i].config.machine_ID.c_str()); // spaces = room for the dot
 
         if (ImGui::Selectable(label, selected_machine == i))
         {
