@@ -1,6 +1,8 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
 #include "colors/colors.h"
+#include "nlohmann/json.hpp"
+#include <fstream>
 
 static void draw_days_left(const char *label, double days);
 static void draw_status_diode(ImU32 colour);
@@ -84,8 +86,9 @@ void Predict::give_machine_data(Machine &mach)
 
 void Predict::draw_config_table()
 {
-    // error popup - must be drawn every frame
+    // error and info popup - must be drawn every frame
     draw_error();
+    draw_info();
 
     ImGui::SeparatorText("Machines");
 
@@ -304,6 +307,8 @@ void Predict::draw_config_table()
         if (ImGui::Button("Yes"))
         {
             relearn_machine(machines[i]);
+            draw_info(("Machine ID" + machines[i].config.machine_ID +
+                       ": learning data cleared.\nStart the machine and press LEARNING.").c_str());
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -346,6 +351,7 @@ void Predict::draw_config_table()
         if (ImGui::Button("Yes"))
         {
             reset_machine(machines[i]);
+            draw_info(("Machine ID" + machines[i].config.machine_ID + " has been reset.").c_str());
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -358,7 +364,55 @@ void Predict::draw_config_table()
 
     // ********************************
 
+    // ********** SAVE MACHINES CONFIGURATION *************
+
+    char profile_name[64] = "";
+
+    if (ImGui::Button("Save settings"))
+    {
+        snprintf(profile_name, sizeof(profile_name), "ID%d", i + 1);
+        save_settings(machines[i], profile_name);
+    }
+    ImGui::SetItemTooltip("Save settings of the machine ID%d into json file", i + 1);
+
+
+    // ********************************
+
     ImGui::EndChild();
+}
+
+// ************* SAVE MACHINE SETTINGS TO FILE ***************
+
+// save user settings into json file
+void Predict::save_settings(Machine &mach, const std::string &name)
+{
+    MachineConfig &cfg = mach.config;
+
+    nlohmann::json json;
+
+    json["name"] = name;
+
+    json["min_noise_calibration_samples"] = cfg.min_noise_calibration_samples;
+    json["running_threshold_multiplier"] = cfg.running_threshold_multiplier;
+    json["min_learning_measurements"] = cfg.min_learning_measurements;
+    json["min_learning_time_h"] = cfg.min_learning_time_h;
+    json["health_index_averaging_count"] = cfg.health_index_averaging_count;
+    json["warning_health_index"] = cfg.warning_health_index;
+    json["alarm_health_index"] = cfg.alarm_health_index;
+    json["slope_time_measurement_h"] = cfg.slope_time_measurement_h;
+    json["history_point_interval_min"] = cfg.history_point_interval_min;
+
+    std::filesystem::path path = settings_dir / (name + ".json");
+
+    std::ofstream json_file(path);
+    if (!json_file.is_open())
+    {
+        draw_error("Failed to save settings...");
+        return;
+    }
+    json_file << json.dump(4) << std::endl;
+    draw_info("Successfully saved settings for machine");
+
 }
 
 // ************* RESET MACHINE ***************
@@ -430,6 +484,42 @@ void Predict::draw_error(const char *msg)
     if (ImGui::BeginPopupModal("Error", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::TextColored(ImVec4_red, "%s", error_msg.c_str());
+        ImGui::Spacing();
+
+        if (ImGui::Button("OK"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+}
+
+// *********** DRAW INFO POPUP ************
+
+// msg != nullptr -> report a new info pooup
+// msg == nullptr -> just draw the popup (call once per frame)
+// new info popup replaces the older one
+void Predict::draw_info(const char *msg)
+{
+    static std::string info_msg; // remembered between calls
+    static bool pending = false;
+
+    if (msg != nullptr)
+    {
+        info_msg = msg;
+        pending = true;
+        return;
+    }
+
+    if (pending)
+    {
+        ImGui::OpenPopup("Info");
+        pending = false;
+    }
+
+    if (ImGui::BeginPopupModal("Info", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("%s", info_msg.c_str());
         ImGui::Spacing();
 
         if (ImGui::Button("OK"))
