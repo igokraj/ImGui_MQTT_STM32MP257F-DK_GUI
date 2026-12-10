@@ -215,24 +215,17 @@ class Predict
 {
 
 public:
-    static const int machine_count = 10; // also used for the MQTT topic list
+    static const int machine_count = 5; // create five machines at the start of the app 
+
+    int next_id = 1; // only increases if the user adds another machine
 
     // Starting names and topics of the machines
     Predict()
     {
+
         for (int i = 0; i < machine_count; i++)
         {
-
-            int id = i + 1;
-            machines[i].config.machine_ID = std::to_string(id);
-
-            char topic[32];
-            snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
-            machines[i].config.vib_machine_topic = topic;
-
-            snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
-            machines[i].config.temp_machine_topic = topic;
-
+            add_machine();
         }
 
         if (!std::filesystem::exists(settings_dir))
@@ -288,9 +281,13 @@ public:
     void add_temperature(Machine &mach, const std::string &payload);
     void draw_temp_plot(Machine &mach, const char *unit);
 
+    // add or remove machine
+    void add_machine();
+    bool remove_machine(int index); 
+
 
 private:
-    Machine machines[machine_count];
+    std::vector<Machine> machines;
     int selected_machine = 0; // index of the machine shown in the details panel
 
     // folder next to the program file (/proc/self/exe = link to the running program)

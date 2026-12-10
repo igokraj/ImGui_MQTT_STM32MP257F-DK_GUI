@@ -3,6 +3,7 @@
 #include "colors/colors.h"
 #include "nlohmann/json.hpp"
 #include <fstream>
+#include <string>
 
 // functions definitions
 static void draw_days_left(const char *label, double days);
@@ -98,10 +99,22 @@ void Predict::draw_config_table()
     ImGui::BeginChild("machine_list", ImVec2(300, 0),
                       ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
 
-    for (int i = 0; i < machine_count; i++)
+    const char *popup_remove = "Confirm remove machine";
+
+    for (int i = 0; i < (int)machines.size(); i++)
     {
+        // each machine has a button to remove it (the popup is drawn once, after the loop)
+        if (ImGui::Button(("X##" + std::to_string(i)).c_str()))
+        {
+            ImGui::OpenPopup(popup_remove);
+        }
+        ImGui::SetItemTooltip("Removes this machine");
+
+        ImGui::SameLine();
+
+        // !!! After removing a machine other ID do not change their IDs to follow up the order
         char label[32];
-        snprintf(label, sizeof(label), "Machine %d ", i + 1);
+        snprintf(label, sizeof(label), "Machine ID%s", machines[i].config.machine_ID.c_str());
 
         if (ImGui::Selectable(label, selected_machine == i))
         {
@@ -112,9 +125,37 @@ void Predict::draw_config_table()
         draw_tab_dot_vib(machines[i]);
 
         ImGui::SetItemTooltip(
-            "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM"
-        );
+            "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM");
     }
+
+    // ********** REMOVE MACHINE POPUP *************
+
+    if (ImGui::BeginPopupModal(popup_remove, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("Remove machine?");
+        ImGui::Text("All the data will be lost...");
+        ImGui::Spacing();
+
+        if (ImGui::Button("Yes"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
+    // ********************************
+
+    // button to add another machine
+    if (ImGui::Button("+"))
+    {
+        add_machine();
+    }
+    ImGui::SetItemTooltip("Adds another machine");
 
     ImGui::EndChild();
 
@@ -297,7 +338,6 @@ void Predict::draw_config_table()
     }
     ImGui::SetItemTooltip("Keep the calibration data, repeat the learning phase");
 
-
     if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
 
@@ -309,7 +349,8 @@ void Predict::draw_config_table()
         {
             relearn_machine(machines[i]);
             draw_info(("Machine ID" + machines[i].config.machine_ID +
-                       ": learning data cleared.\nStart the machine and press LEARNING.").c_str());
+                       ": learning data cleared.\nStart the machine and press LEARNING.")
+                          .c_str());
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -376,7 +417,6 @@ void Predict::draw_config_table()
     }
     ImGui::SetItemTooltip("Save settings of the machine ID%d into json file", i + 1);
 
-
     // ********************************
 
     ImGui::EndChild();
@@ -414,7 +454,6 @@ void Predict::save_settings(Machine &mach, const std::string &name)
     }
     json_file << json.dump(4) << std::endl;
     draw_info("Successfully saved settings for machine");
-
 }
 
 // ************* RESET MACHINE ***************
@@ -606,4 +645,34 @@ static void draw_tab_dot_vib(Machine &mach)
     default:
         break;
     }
+}
+
+// *********** ADD MACHINE ************
+
+// adds machine to the machines vector
+void Predict::add_machine()
+{
+    Machine new_machine; // defautl settings
+
+    int id = next_id;
+    next_id++;
+
+    new_machine.config.machine_ID = std::to_string(id);
+
+    char topic[32];
+    snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
+    new_machine.config.vib_machine_topic = topic;
+
+    snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
+    new_machine.config.temp_machine_topic = topic;
+
+    machines.push_back(new_machine);
+}
+
+// *********** REMOVE MACHINE ************
+
+// returns false if the machine can't be removed
+bool Predict::remove_machine(int index)
+{
+    return true;
 }

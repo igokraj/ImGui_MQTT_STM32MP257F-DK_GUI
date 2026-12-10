@@ -21,7 +21,7 @@ void Predict::draw_temp_table()
     ImGui::BeginChild("temp_machine_list", ImVec2(300, 0),
                       ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
 
-    for (int i = 0; i < machine_count; i++)
+    for (int i = 0; i < (int)machines.size(); i++)
     {
         char label[32];
         snprintf(label, sizeof(label), "Machine %d", i + 1);

@@ -45,7 +45,7 @@ void Predict::break_json(const std::string &msg, Machine &mach)
 
 void Predict::pass_payload(const std::string &topic, const std::string &payload)
 {
-    for (int i = 0; i < machine_count; i++)
+    for (int i = 0; i < (int)machines.size(); i++)
     {
         // Vibration message is for this machine -> process it
         if (topic == machines[i].config.vib_machine_topic)
