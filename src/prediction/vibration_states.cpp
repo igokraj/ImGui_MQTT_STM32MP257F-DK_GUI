@@ -3,9 +3,9 @@
 #include "imgui_stdlib.h" // InputText for std::string
 #include "nlohmann/json.hpp"
 
-// ************* PROCESS SAMPLE (STATE MACHINE) ***************
+// ************* PROCESS VIBRATION SAMPLE (STATE MACHINE) ***************
 
-void Predict::process_sample(Machine &mach)
+void Predict::process_vib_sample(Machine &mach)
 {
 
     switch (mach.state)

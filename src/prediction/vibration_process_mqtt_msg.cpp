@@ -47,13 +47,21 @@ void Predict::pass_payload(const std::string &topic, const std::string &payload)
 {
     for (int i = 0; i < machine_count; i++)
     {
-        // Message is for this machine -> process it
-        if (topic == machines[i].config.machine_topic)
+        // Vibration message is for this machine -> process it
+        if (topic == machines[i].config.vib_machine_topic)
         {
             break_json(payload, machines[i]);
 
             // perform an action based on the state of the system 
-            process_sample(machines[i]);
+            process_vib_sample(machines[i]);
+            return;
+        }
+
+        // Temperature message is for this machine -> process it
+        if (topic == machines[i].config.temp_machine_topic)
+        {
+            // save machines temperature values
+            add_temperature(machines[i], payload);
             return;
         }
     }

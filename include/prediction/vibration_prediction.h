@@ -119,7 +119,8 @@ struct RunningStatistics
 struct MachineConfig
 {
     std::string machine_ID;
-    std::string machine_topic;
+    std::string vib_machine_topic;
+    std::string temp_machine_topic;
 
     // Standstill calibration
     int min_noise_calibration_samples = 5;
@@ -139,6 +140,9 @@ struct MachineConfig
     double alarm_health_index = 2.5;          // vibration 2.5x higher than healthy -> alarm
     double history_point_interval_min = 60.0; // one history point per this many minutes
     double slope_time_measurement_h = 24.0;   // trend window: last this many hours are used for the slope
+
+    // Temperature
+    double max_temperature = 40.0; // temperature above this -> red dot (ALARM)
 };
 
 // Learning results (healthy machine baseline)
@@ -190,6 +194,12 @@ struct PredictionResult
     double days_left_alarm = -1.0;
 };
 
+struct TempData
+{
+    std::vector<double> values; // temperature history for the plot
+    std::vector<double> times;
+};
+
 struct Machine
 {
     MachineConfig config;
@@ -198,6 +208,7 @@ struct Machine
     MachineState state = MachineState::IDLE;
     VibrationSample_received esp32_sample;
     PredictionResult days;
+    TempData temp_data;
 };
 
 class Predict
@@ -217,7 +228,11 @@ public:
 
             char topic[32];
             snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
-            machines[i].config.machine_topic = topic;
+            machines[i].config.vib_machine_topic = topic;
+
+            snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
+            machines[i].config.temp_machine_topic = topic;
+
         }
 
         if (!std::filesystem::exists(settings_dir))
@@ -230,11 +245,12 @@ public:
     // Setting edited by the user
     void give_machine_data(Machine &mach);
     void draw_config_table();
+    void draw_temp_table(); // temperature window: list of machines + plot
 
     // Receive message from the vibration sensor
     void pass_payload(const std::string &topic, const std::string &payload);
     void break_json(const std::string &msg, Machine &mach);
-    void process_sample(Machine &mach);
+    void process_vib_sample(Machine &mach);
 
     // Calibration
     void start_calibration(Machine &mach);
@@ -268,9 +284,15 @@ public:
     // Save settings to json
     void save_settings(Machine &mach, const std::string &name);
 
+    // process mqtt msg in search of temp. value, draw temp. plot
+    void add_temperature(Machine &mach, const std::string &payload);
+    void draw_temp_plot(Machine &mach, const char *unit);
+
+
 private:
     Machine machines[machine_count];
     int selected_machine = 0; // index of the machine shown in the details panel
+
     // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path settings_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "User_settings_dir";

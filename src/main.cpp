@@ -262,7 +262,7 @@ int main(int, char **)
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
         ImGui::Begin("Temperature", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_temp();
+        pred.draw_temp_table();
         ImGui::End();
 
         // ********************** 8) TEMPERATURE PLOT - END **********************

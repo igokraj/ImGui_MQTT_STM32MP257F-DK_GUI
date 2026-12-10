@@ -145,10 +145,7 @@ void MQTTClient::on_message(struct mosquitto *mosq, void *obj, const struct mosq
         self->history_rec.pop_front();
     }
 
-    // PLOTS
-    if (m.topic == "home/temperature")
-        self->add_val(self->temp_data, m.payload);
-
+    // push data for the prediction table and temperature display
     if (self->p_)
     {
         self->p_->pass_payload(m.topic, m.payload);

@@ -4,9 +4,10 @@
 #include "nlohmann/json.hpp"
 #include <fstream>
 
+// functions definitions
 static void draw_days_left(const char *label, double days);
 static void draw_status_diode(ImU32 colour);
-static void draw_tab_dot(Machine &mach);
+static void draw_tab_dot_vib(Machine &mach);
 
 // ************* MACHINE SETTINGS ***************
 
@@ -17,7 +18,7 @@ void Predict::give_machine_data(Machine &mach)
 
     ImGui::SeparatorText("Machine ID");
     ImGui::Text("Machine: ID%s", cfg.machine_ID.c_str());
-    ImGui::Text("MQTT topic: %s", cfg.machine_topic.c_str());
+    ImGui::Text("MQTT topic: %s", cfg.vib_machine_topic.c_str());
 
     ImGui::SeparatorText("Standstill calibration");
     ImGui::InputInt("Calibration samples", &cfg.min_noise_calibration_samples, 0);
@@ -108,7 +109,7 @@ void Predict::draw_config_table()
         }
 
         // dot at the right edge of the row, for every machine
-        draw_tab_dot(machines[i]);
+        draw_tab_dot_vib(machines[i]);
 
         ImGui::SetItemTooltip(
             "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM"
@@ -401,6 +402,7 @@ void Predict::save_settings(Machine &mach, const std::string &name)
     json["alarm_health_index"] = cfg.alarm_health_index;
     json["slope_time_measurement_h"] = cfg.slope_time_measurement_h;
     json["history_point_interval_min"] = cfg.history_point_interval_min;
+    json["max_temperature"] = cfg.max_temperature;
 
     std::filesystem::path path = settings_dir / (name + ".json");
 
@@ -431,6 +433,7 @@ void Predict::reset_machine(Machine &mach)
     cfg.alarm_health_index = 2.5;
     cfg.slope_time_measurement_h = 24.0;
     cfg.history_point_interval_min = 60.0;
+    cfg.max_temperature = 40.0;
 
     mach.baseline = BaseLineStats{};
     mach.monitoring = MonitoringResult{};
@@ -575,7 +578,7 @@ static void draw_status_diode(ImU32 colour)
 
 // *********** DRAW TAB DOT ************
 
-static void draw_tab_dot(Machine &mach)
+static void draw_tab_dot_vib(Machine &mach)
 {
     // the last item is the tab
     ImVec2 min = ImGui::GetItemRectMin();

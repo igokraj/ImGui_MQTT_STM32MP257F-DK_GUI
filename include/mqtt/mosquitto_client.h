@@ -22,11 +22,6 @@ struct Message_published
     int qos;
 };
 
-struct PlotData
-{
-    std::vector<double> values;
-    std::vector<double> times;
-};
 
 class Predict;
 
@@ -47,12 +42,6 @@ public:
     void draw_history_published();
     void draw_subscriptions();
     void draw_deepsleep_interval();
-    void draw_plot(const char *topic, const char *unit, PlotData &data);
-    void draw_temp() 
-    { 
-        draw_plot("home/temperature", "C", temp_data); 
-    }
-    void add_val(PlotData &data, const std::string &payload);
 
 private:
 
@@ -99,9 +88,6 @@ private:
     // Logs
     std::deque<Message_received> history_rec;
     std::deque<Message_published> history_pub;
-
-    // Plots
-    PlotData temp_data;
 
     // Callbacks
     static void on_disconnect(struct mosquitto *mosq, void *obj, int reason_code);
