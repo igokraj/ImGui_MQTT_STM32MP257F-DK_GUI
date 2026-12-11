@@ -285,6 +285,14 @@ public:
     void add_machine();
     bool remove_machine(int clicked_machine); 
 
+    // getter for the MQTT class
+    // first const blocks changes through the reference, the second makes sure
+    // that this function does not change the Predict object
+    const std::vector<Machine>& get_machines() const
+    {
+        return machines;
+    }
+
 
 private:
     std::vector<Machine> machines;
