@@ -274,8 +274,11 @@ public:
     // Prediction plot
     void draw_prediction_plot(Machine &mach);
 
-    // Save settings to json
+    // Save settings to json file
     void save_settings(Machine &mach, const std::string &name);
+
+    // Get settings from json file
+    void get_settings(Machine &mach, const std::string &name);
 
     // process mqtt msg in search of temp. value, draw temp. plot
     void add_temperature(Machine &mach, const std::string &payload);
@@ -304,4 +307,7 @@ private:
     // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path settings_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "User_settings_dir";
+
+    int max_number_of_machines = 15;
+
 };

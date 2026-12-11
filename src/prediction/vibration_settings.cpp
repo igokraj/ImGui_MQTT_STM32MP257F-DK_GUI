@@ -160,7 +160,7 @@ void Predict::draw_config_table()
     {
         add_machine();
     }
-    ImGui::SetItemTooltip("Adds another machine");
+    ImGui::SetItemTooltip("Adds another machine\nMax. number of machines is: %d", max_number_of_machines);
 
     ImGui::EndChild();
 
@@ -413,6 +413,8 @@ void Predict::draw_config_table()
 
     // ********** SAVE MACHINES CONFIGURATION *************
 
+    ImGui::SeparatorText("Save machines settings");
+
     char profile_name[64] = "";
 
     if (ImGui::Button("Save settings"))
@@ -459,6 +461,39 @@ void Predict::save_settings(Machine &mach, const std::string &name)
     }
     json_file << json.dump(4) << std::endl;
     draw_info("Successfully saved settings for machine");
+}
+
+// ************* GET MACHINE SETTINGS FROM FILE ***************
+
+// get user settings from json file (for example to put it into another machine settings)
+void Predict::get_settings(Machine &mach, const std::string &name)
+{
+    std::filesystem::path path = settings_dir / (name + ".json");
+    std::ifstream file(path);
+
+    if (!file.is_open())
+    {
+        draw_error("Failed to open file...");
+        return;
+    }
+
+    nlohmann::json json;
+
+    try
+    {
+        json = nlohmann::json::parse(file);
+
+        // put data into machine settings...
+        // or put json into vector
+
+        draw_info("Successfully loaded settings from...");
+    }
+    catch (const nlohmann::json::exception&)
+    {
+        draw_error("Failed to get data from json");
+        return;
+    }
+
 }
 
 // ************* RESET MACHINE ***************
@@ -659,6 +694,8 @@ void Predict::add_machine()
 {
     Machine new_machine; // default settings
 
+    if ((int)machines.size() < max_number_of_machines)
+    {
     int id = next_id;
     next_id++;
 
@@ -672,6 +709,11 @@ void Predict::add_machine()
     new_machine.config.temp_machine_topic = topic;
 
     machines.push_back(new_machine);
+    }
+    else
+    {
+        draw_error("You reached maximum number of machines");
+    }
 }
 
 // *********** REMOVE MACHINE ************
