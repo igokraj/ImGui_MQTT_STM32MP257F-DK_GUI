@@ -298,16 +298,25 @@ public:
 
 
 private:
+    // all machines handled by the program
     std::vector<Machine> machines;
 
+    // for choosing the machine on the general list
     int selected_machine = 0; // index of the machine shown in the details panel
 
-    int machine_to_remove = -1; // none at the start
+    // for choosing the settings profile
+    int selected_profile = -1; // index of the saved profile, -1 = none chosen
+
+    // for removal of machines
+    int machine_to_remove = -1; // index, none at the start
 
     // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path settings_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "User_settings_dir";
 
+    // max number of machines that can be handled by the program
     int max_number_of_machines = 15;
 
+    // names of the profiles that have been saved to files
+    std::vector<std::string> saved_profiles;
 };

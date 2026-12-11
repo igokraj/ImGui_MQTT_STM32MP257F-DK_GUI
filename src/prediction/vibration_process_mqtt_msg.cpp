@@ -10,7 +10,7 @@ void Predict::break_json(const std::string &msg, Machine &mach)
     VibrationSample_received &sample = mach.esp32_sample;
 
     // Text -> JSON (false = no exception if the text is not a valid JSON)
-    nlohmann::json j = nlohmann::json::parse(msg, nullptr, false);
+    nlohmann::ordered_json j = nlohmann::ordered_json::parse(msg, nullptr, false);
 
     if (j.is_discarded())
     {
