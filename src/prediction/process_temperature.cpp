@@ -34,8 +34,7 @@ void Predict::draw_temp_table()
         // dot at the right edge of the row, for every machine
         draw_tab_dot_temp(machines[i]);
         ImGui::SetItemTooltip(
-            "Black dot -> no info\nGreen dot -> NORMAL\nRed dot -> HIGH TEMPERATURE"
-        );
+            "Black dot -> no info\nGreen dot -> NORMAL\nRed dot -> HIGH TEMPERATURE");
     }
 
     ImGui::EndChild();
@@ -53,7 +52,6 @@ void Predict::draw_temp_table()
 
     ImGui::SeparatorText("Temperature plot");
     draw_temp_plot(machines[selected_machine], "C");
-
 
     ImGui::EndChild();
 }

@@ -28,9 +28,9 @@ void Predict::calibrate(Machine &mach)
 
     if (base.standstill_rms.sample_count() >= cfg.min_noise_calibration_samples)
     {
-        // look at the rms_threshold only to check if the machine is running 
+        // look at the rms_threshold only to check if the machine is running
         base.running_rms_threshold = base.standstill_rms.mean() * cfg.running_threshold_multiplier;
-    
+
         base.phase_start_time_s = get_time_s();
         mach.baseline.calibrating_finished = true;
         mach.state = MachineState::LEARNING;

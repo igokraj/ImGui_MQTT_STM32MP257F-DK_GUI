@@ -34,6 +34,7 @@ add_executable(app
     src/prediction/vibration_learning.cpp
     src/prediction/vibration_monitor.cpp
     src/prediction/process_temperature.cpp
+    src/prediction/save_program_data.cpp
 )
 target_include_directories(app PRIVATE 
 

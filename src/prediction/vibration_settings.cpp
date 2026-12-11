@@ -470,6 +470,8 @@ void Predict::draw_config_table()
     ImGui::EndChild();
 }
 
+// ----------------- FUNCTIONS -----------------
+
 // ********** SAVE MACHINE SETTINGS TO FILE **********
 
 // save user settings into json file
