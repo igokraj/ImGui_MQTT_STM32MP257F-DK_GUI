@@ -186,6 +186,8 @@ struct MonitoringResult
 
     std::deque<double> recent_health_index_values;     // used for averaging
     std::deque<HealthIndexPoint> health_index_history; // used for the trend
+
+    bool plot_fitted = false; // fit the plot axes once
 };
 
 struct PredictionResult
@@ -228,7 +230,7 @@ public:
             add_machine();
         }
 
-        // create a dir for the machine setting files
+        // create a dir for the machine settings files
         if (!std::filesystem::exists(settings_dir))
         {
             std::filesystem::create_directories(settings_dir);
@@ -242,7 +244,7 @@ public:
     }
     ~Predict() = default;
 
-    // Setting edited by the user
+    // Settings edited by the user
     void give_machine_data(Machine &mach);
     void draw_config_table();
     void draw_temp_table(); // temperature window: list of machines + plot
@@ -340,6 +342,6 @@ private:
     std::chrono::steady_clock::time_point last_save = std::chrono::steady_clock::now();
     static constexpr auto interval = std::chrono::minutes(5);
 
-    // flag which maks sure that data is loaded only once 
+    // flag which makes sure that the data is loaded only once 
     bool app_data_loaded = false;
 };
