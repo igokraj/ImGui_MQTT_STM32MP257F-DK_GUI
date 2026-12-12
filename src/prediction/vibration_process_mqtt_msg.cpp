@@ -10,7 +10,7 @@ void Predict::break_json(const std::string &msg, Machine &mach)
     VibrationSample_received &sample = mach.esp32_sample;
 
     // Text -> JSON (false = no exception if the text is not a valid JSON)
-    nlohmann::json j = nlohmann::json::parse(msg, nullptr, false);
+    nlohmann::ordered_json j = nlohmann::ordered_json::parse(msg, nullptr, false);
 
     if (j.is_discarded())
     {
@@ -18,9 +18,9 @@ void Predict::break_json(const std::string &msg, Machine &mach)
     }
 
     // Names of the fields in the JSON for the X, Y, Z axes (must be the same as in the ESP32 code)
-    const char *rms[3] = { "rms_x", "rms_y", "rms_z" };
-    const char *crest[3] = { "crest_x", "crest_y", "crest_z" };
-    const char *kurt[3] = { "kurt_x", "kurt_y", "kurt_z" };
+    const char *rms[3] = {"rms_x", "rms_y", "rms_z"};
+    const char *crest[3] = {"crest_x", "crest_y", "crest_z"};
+    const char *kurt[3] = {"kurt_x", "kurt_y", "kurt_z"};
 
     for (int axis = 0; axis < 3; axis++)
     {
@@ -45,14 +45,14 @@ void Predict::break_json(const std::string &msg, Machine &mach)
 
 void Predict::pass_payload(const std::string &topic, const std::string &payload)
 {
-    for (int i = 0; i < machine_count; i++)
+    for (int i = 0; i < (int)machines.size(); i++)
     {
         // Vibration message is for this machine -> process it
         if (topic == machines[i].config.vib_machine_topic)
         {
             break_json(payload, machines[i]);
 
-            // perform an action based on the state of the system 
+            // perform an action based on the state of the system
             process_vib_sample(machines[i]);
             return;
         }
@@ -66,6 +66,3 @@ void Predict::pass_payload(const std::string &topic, const std::string &payload)
         }
     }
 }
-
-
-

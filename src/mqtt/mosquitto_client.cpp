@@ -177,16 +177,27 @@ void MQTTClient::draw()
     // list of machine topics
     if (ImGui::BeginCombo("Available topics##sub", sub_input))
     {
-        for (int i = 1; i <= Predict::machine_count; i++)
+        if (p_ != nullptr)
         {
-            char topic[32];
-            snprintf(topic, sizeof(topic), "machine/ID%02d/vib", i);
+            const std::vector<Machine> &machines = p_->get_machines();
 
-            bool selected = (strcmp(sub_input, topic) == 0);
-            if (ImGui::Selectable(topic, selected))
+            for (const Machine &mach : machines)
             {
-                // copy the chosen topic to the input field below
-                snprintf(sub_input, sizeof(sub_input), "%s", topic);
+                // two topics per machine
+                const std::string *topics[2] =
+                    {
+                        &mach.config.vib_machine_topic,
+                        &mach.config.temp_machine_topic};
+
+                for (const std::string *topic : topics)
+                {
+                    bool selected = (*topic == sub_input);
+                    if (ImGui::Selectable(topic->c_str(), selected))
+                    {
+                        // copy the chosen topic to the input field below
+                        snprintf(sub_input, sizeof(sub_input), "%s", topic->c_str());
+                    }
+                }
             }
         }
         ImGui::EndCombo();
@@ -416,8 +427,3 @@ void MQTTClient::draw_deepsleep_interval()
         publish(topics_time_pub[topic_pub_time_current], json, qos_interval, interval_retain);
     }
 }
-
-
-
-
-

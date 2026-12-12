@@ -21,10 +21,10 @@ void Predict::draw_temp_table()
     ImGui::BeginChild("temp_machine_list", ImVec2(300, 0),
                       ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
 
-    for (int i = 0; i < machine_count; i++)
+    for (int i = 0; i < (int)machines.size(); i++)
     {
         char label[32];
-        snprintf(label, sizeof(label), "Machine %d", i + 1);
+        snprintf(label, sizeof(label), "Machine ID%s    ", machines[i].config.machine_ID.c_str()); // spaces = room for the dot
 
         if (ImGui::Selectable(label, selected_machine == i))
         {
@@ -34,8 +34,7 @@ void Predict::draw_temp_table()
         // dot at the right edge of the row, for every machine
         draw_tab_dot_temp(machines[i]);
         ImGui::SetItemTooltip(
-            "Black dot -> no info\nGreen dot -> NORMAL\nRed dot -> HIGH TEMPERATURE"
-        );
+            "Black dot -> no info\nGreen dot -> NORMAL\nRed dot -> HIGH TEMPERATURE");
     }
 
     ImGui::EndChild();
@@ -53,7 +52,6 @@ void Predict::draw_temp_table()
 
     ImGui::SeparatorText("Temperature plot");
     draw_temp_plot(machines[selected_machine], "C");
-
 
     ImGui::EndChild();
 }

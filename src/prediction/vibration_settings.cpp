@@ -3,13 +3,14 @@
 #include "colors/colors.h"
 #include "nlohmann/json.hpp"
 #include <fstream>
+#include <string>
 
 // functions definitions
 static void draw_days_left(const char *label, double days);
 static void draw_status_diode(ImU32 colour);
 static void draw_tab_dot_vib(Machine &mach);
 
-// ************* MACHINE SETTINGS ***************
+// ********** MACHINE SETTINGS **********
 
 void Predict::give_machine_data(Machine &mach)
 {
@@ -83,7 +84,7 @@ void Predict::give_machine_data(Machine &mach)
         cfg.history_point_interval_min = 1.0;
 }
 
-// ************* MACHINES TABS ***************
+// ********** MACHINES TABS **********
 
 void Predict::draw_config_table()
 {
@@ -95,26 +96,72 @@ void Predict::draw_config_table()
 
     // ---------- LEFT: list of machines ----------
 
-    ImGui::BeginChild("machine_list", ImVec2(300, 0),
+    ImGui::BeginChild("machine_list", ImVec2(360, 0),
                       ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
 
-    for (int i = 0; i < machine_count; i++)
+    const char *popup_remove = "Confirm remove machine";
+
+    for (int i = 0; i < (int)machines.size(); i++)
     {
+        // each machine has a button to remove it (the popup is drawn once, after the loop)
+        if (ImGui::Button(("X##" + std::to_string(i)).c_str()))
+        {
+            // this variable is obligatory in this case because
+            // the popup window with the confirmation is outside the for loop
+            machine_to_remove = i; // remember which machine has been clicked
+            ImGui::OpenPopup(popup_remove);
+        }
+        ImGui::SetItemTooltip("Removes this machine");
+
+        ImGui::SameLine();
+
+        // !!! After removing a machine, the other machines keep their IDs (they are not renumbered)
         char label[32];
-        snprintf(label, sizeof(label), "Machine %d ", i + 1);
+        snprintf(label, sizeof(label), "Machine ID%s    ", machines[i].config.machine_ID.c_str()); // spaces = room for the dot
 
         if (ImGui::Selectable(label, selected_machine == i))
         {
             selected_machine = i;
+            machines[i].monitoring.plot_fitted = false; // fit the plot to this machine's history
         }
 
         // dot at the right edge of the row, for every machine
         draw_tab_dot_vib(machines[i]);
 
         ImGui::SetItemTooltip(
-            "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM"
-        );
+            "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM");
     }
+
+    // ********** REMOVE MACHINE POPUP **********
+
+    if (ImGui::BeginPopupModal(popup_remove, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    {
+        ImGui::Text("Remove machine ID%s?", machines[machine_to_remove].config.machine_ID.c_str());
+        ImGui::Text("All the data will be lost...");
+        ImGui::Spacing();
+
+        if (ImGui::Button("Yes"))
+        {
+            remove_machine(machine_to_remove);
+            machine_to_remove = -1; // reset the variable
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel"))
+        {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
+    // ****************************************
+
+    // button to add another machine
+    if (ImGui::Button("+"))
+    {
+        add_machine();
+    }
+    ImGui::SetItemTooltip("Adds another machine\nMax. number of machines is: %d", max_number_of_machines);
 
     ImGui::EndChild();
 
@@ -277,7 +324,7 @@ void Predict::draw_config_table()
         give_machine_data(machines[i]);
     }
 
-    // ********** RESTART THE LEARNING PROCESS *************
+    // ********** RESTART THE LEARNING PROCESS **********
 
     ImGui::Spacing();
     ImGui::SeparatorText("Relearn system");
@@ -297,11 +344,10 @@ void Predict::draw_config_table()
     }
     ImGui::SetItemTooltip("Keep the calibration data, repeat the learning phase");
 
-
     if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
 
-        ImGui::Text("Relearn machine %d?", i + 1);
+        ImGui::Text("Relearn machine ID%s?", machines[i].config.machine_ID.c_str());
         ImGui::Text("All learning data will be lost...");
         ImGui::Spacing();
 
@@ -309,7 +355,8 @@ void Predict::draw_config_table()
         {
             relearn_machine(machines[i]);
             draw_info(("Machine ID" + machines[i].config.machine_ID +
-                       ": learning data cleared.\nStart the machine and press LEARNING.").c_str());
+                       ": learning data cleared.\nStart the machine and press LEARNING.")
+                          .c_str());
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -320,9 +367,9 @@ void Predict::draw_config_table()
         ImGui::EndPopup();
     }
 
-    // ********************************
+    // ****************************************
 
-    // ********** RESTART THE WHOLE PROCESS *************
+    // ********** RESTART THE WHOLE PROCESS **********
 
     ImGui::Spacing();
     ImGui::SeparatorText("Restart system");
@@ -331,21 +378,14 @@ void Predict::draw_config_table()
 
     if (ImGui::Button("RESET"))
     {
-        if (machines[i].state == MachineState::IDLE)
-        {
-            draw_error("There is nothing to reset...");
-        }
-        else
-        {
-            ImGui::OpenPopup(popup_reset);
-        }
+        ImGui::OpenPopup(popup_reset);
     }
     ImGui::SetItemTooltip("Clears: calibration, learning and settings");
 
     if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
 
-        ImGui::Text("Reset machine %d?", i + 1);
+        ImGui::Text("Reset machine ID%s?", machines[i].config.machine_ID.c_str());
         ImGui::Text("All calibration, learning and prediction data will be lost...");
         ImGui::Spacing();
 
@@ -363,33 +403,84 @@ void Predict::draw_config_table()
         ImGui::EndPopup();
     }
 
-    // ********************************
+    // ****************************************
 
-    // ********** SAVE MACHINES CONFIGURATION *************
+    // ********** SAVE MACHINES CONFIGURATION **********
+
+    ImGui::SeparatorText("Save machines settings");
 
     char profile_name[64] = "";
 
     if (ImGui::Button("Save settings"))
     {
-        snprintf(profile_name, sizeof(profile_name), "ID%d", i + 1);
+        snprintf(profile_name, sizeof(profile_name), "ID%s", machines[i].config.machine_ID.c_str());
         save_settings(machines[i], profile_name);
     }
-    ImGui::SetItemTooltip("Save settings of the machine ID%d into json file", i + 1);
+    ImGui::SetItemTooltip("Save settings of the machine ID%s into json file", machines[i].config.machine_ID.c_str());
 
+    // ****************************************
 
-    // ********************************
+    // ********** LOAD MACHINES CONFIGURATION **********
+
+    ImGui::SeparatorText("Load machine settings");
+
+    // list of available settings
+    const char *preview = "Select profile";
+    if (selected_profile >= 0)
+    {
+        preview = saved_profiles[selected_profile].c_str();
+    }
+
+    if (ImGui::BeginCombo("Available settings", preview))
+    {
+        for (int p = 0; p < (int)saved_profiles.size(); p++)
+        {
+            if (ImGui::Selectable(saved_profiles[p].c_str(), selected_profile == p))
+            {
+                selected_profile = p; // remember which profile was clicked
+            }
+            // preview of the profile values on hover
+            if (ImGui::BeginItemTooltip())
+            {
+                std::ifstream f(settings_dir / (saved_profiles[p] + ".json"));
+                std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+
+                ImGui::TextUnformatted(text.c_str());
+                ImGui::EndTooltip();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+
+    if (ImGui::Button("Load"))
+    {
+        if (selected_profile < 0)
+        {
+            draw_error("Select a profile first...");
+        }
+        else
+        {
+            // get setting from profile which was clicked
+            // it is indicated by selected_profile
+            get_settings(machines[i], saved_profiles[selected_profile]);
+        }
+    }
+    ImGui::SetItemTooltip("Loads the settings from the list into the currently chosen machine");
 
     ImGui::EndChild();
 }
 
-// ************* SAVE MACHINE SETTINGS TO FILE ***************
+// ----------------- FUNCTIONS -----------------
+
+// ********** SAVE MACHINE SETTINGS TO FILE **********
 
 // save user settings into json file
 void Predict::save_settings(Machine &mach, const std::string &name)
 {
     MachineConfig &cfg = mach.config;
 
-    nlohmann::json json;
+    nlohmann::ordered_json json;
 
     json["name"] = name;
 
@@ -412,12 +503,95 @@ void Predict::save_settings(Machine &mach, const std::string &name)
         draw_error("Failed to save settings...");
         return;
     }
+    // write the machine profile to its own file
     json_file << json.dump(4) << std::endl;
-    draw_info("Successfully saved settings for machine");
 
+    // store the name of the saved profile so it can be accessed later
+    // (tells which files we have)
+    saved_profiles.push_back(name);
+
+    draw_info("Successfully saved settings for machine\nIt is now available in the list below");
 }
 
-// ************* RESET MACHINE ***************
+// ********** GET MACHINE SETTINGS FROM FILE **********
+
+// get user settings from json file (for example to put it into another machine settings)
+void Predict::get_settings(Machine &mach, const std::string &name)
+{
+
+    MachineConfig &cfg = mach.config;
+
+    std::filesystem::path path = settings_dir / (name + ".json");
+    std::ifstream file(path);
+
+    if (!file.is_open())
+    {
+        draw_error("Failed to open file...");
+        return;
+    }
+
+    nlohmann::ordered_json j;
+
+    try
+    {
+        j = nlohmann::ordered_json::parse(file);
+
+        // put json data into machine settings (wrong value -> setting stays as it was)
+
+        // int values
+        if (j.contains("min_noise_calibration_samples") && j["min_noise_calibration_samples"].is_number_integer())
+        {
+            cfg.min_noise_calibration_samples = j["min_noise_calibration_samples"].get<int>();
+        }
+        if (j.contains("min_learning_measurements") && j["min_learning_measurements"].is_number_integer())
+        {
+            cfg.min_learning_measurements = j["min_learning_measurements"].get<int>();
+        }
+        if (j.contains("health_index_averaging_count") && j["health_index_averaging_count"].is_number_integer())
+        {
+            cfg.health_index_averaging_count = j["health_index_averaging_count"].get<int>();
+        }
+
+        // double values
+        if (j.contains("running_threshold_multiplier") && j["running_threshold_multiplier"].is_number())
+        {
+            cfg.running_threshold_multiplier = j["running_threshold_multiplier"].get<double>();
+        }
+        if (j.contains("min_learning_time_h") && j["min_learning_time_h"].is_number())
+        {
+            cfg.min_learning_time_h = j["min_learning_time_h"].get<double>();
+        }
+        if (j.contains("warning_health_index") && j["warning_health_index"].is_number())
+        {
+            cfg.warning_health_index = j["warning_health_index"].get<double>();
+        }
+        if (j.contains("alarm_health_index") && j["alarm_health_index"].is_number())
+        {
+            cfg.alarm_health_index = j["alarm_health_index"].get<double>();
+        }
+        if (j.contains("slope_time_measurement_h") && j["slope_time_measurement_h"].is_number())
+        {
+            cfg.slope_time_measurement_h = j["slope_time_measurement_h"].get<double>();
+        }
+        if (j.contains("history_point_interval_min") && j["history_point_interval_min"].is_number())
+        {
+            cfg.history_point_interval_min = j["history_point_interval_min"].get<double>();
+        }
+        if (j.contains("max_temperature") && j["max_temperature"].is_number())
+        {
+            cfg.max_temperature = j["max_temperature"].get<double>();
+        }
+
+        draw_info("Successfully loaded settings from...");
+    }
+    catch (const nlohmann::ordered_json::exception &)
+    {
+        draw_error("Failed to get data from json");
+        return;
+    }
+}
+
+// ********** RESET MACHINE **********
 
 // Clear the settings and results of calibration, learning and prediction
 void Predict::reset_machine(Machine &mach)
@@ -438,9 +612,10 @@ void Predict::reset_machine(Machine &mach)
     mach.baseline = BaseLineStats{};
     mach.monitoring = MonitoringResult{};
     mach.state = MachineState::IDLE;
+    mach.days = PredictionResult{};
 }
 
-// ************* RE-LEARN ***************
+// ********** RE-LEARN **********
 
 // Clear the results of learning and prediction, keep the calibration settings
 void Predict::relearn_machine(Machine &mach)
@@ -461,7 +636,7 @@ void Predict::relearn_machine(Machine &mach)
     mach.state = MachineState::LEARNING;
 }
 
-// *********** DRAW ERROR POPUP ************
+// ********** DRAW ERROR POPUP **********
 
 // msg != nullptr -> report a new error
 // msg == nullptr -> just draw the popup (call once per frame)
@@ -497,7 +672,7 @@ void Predict::draw_error(const char *msg)
     }
 }
 
-// *********** DRAW INFO POPUP ************
+// ********** DRAW INFO POPUP **********
 
 // msg != nullptr -> report a new info pooup
 // msg == nullptr -> just draw the popup (call once per frame)
@@ -533,7 +708,7 @@ void Predict::draw_info(const char *msg)
     }
 }
 
-// *********** DRAW DAYS LEFT ************
+// ********** DRAW DAYS LEFT **********
 
 static void draw_days_left(const char *label, double days)
 {
@@ -564,7 +739,7 @@ static void draw_days_left(const char *label, double days)
     }
 }
 
-// *********** DRAW STATUS DIODE ************
+// ********** DRAW STATUS DIODE **********
 
 static void draw_status_diode(ImU32 colour)
 {
@@ -576,7 +751,7 @@ static void draw_status_diode(ImU32 colour)
     ImGui::GetWindowDrawList()->AddCircleFilled(center, radius, colour);
 }
 
-// *********** DRAW TAB DOT ************
+// ********** DRAW TAB DOT **********
 
 static void draw_tab_dot_vib(Machine &mach)
 {
@@ -606,4 +781,78 @@ static void draw_tab_dot_vib(Machine &mach)
     default:
         break;
     }
+}
+
+// ********** ADD MACHINE **********
+
+// adds machine to the machines vector
+void Predict::add_machine()
+{
+    Machine new_machine; // default settings
+
+    if ((int)machines.size() < max_number_of_machines)
+    {
+        int id = next_id;
+        next_id++;
+
+        new_machine.config.machine_ID = std::to_string(id);
+
+        char topic[32];
+        snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
+        new_machine.config.vib_machine_topic = topic;
+
+        snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
+        new_machine.config.temp_machine_topic = topic;
+
+        machines.push_back(new_machine);
+    }
+    else
+    {
+        draw_error("You reached maximum number of machines");
+    }
+}
+
+// ********** REMOVE MACHINE **********
+
+// returns false if the machine can't be removed
+// returns true if it was removed successfully
+bool Predict::remove_machine(int clicked_machine)
+{
+    if (machines.size() <= 1)
+    {
+        draw_error("At least one machine must stay...");
+        return false;
+    }
+
+    machines.erase(machines.begin() + clicked_machine);
+
+    // selected machine was after the removed one -> it moved one place up
+
+    /* EXAMPLE
+
+    Let's say we have 4 people in the queue
+    1. a
+    2. b -> to be removed
+    3. c
+    4. d -> selected
+
+    so...
+
+    d was at the fourth spot and after the removal of b it is at the third spot
+
+    that's why we need to manually change the selected number
+
+    */
+    if (selected_machine > clicked_machine)
+    {
+        selected_machine--;
+    }
+
+    // machine was the last one -> select the last one
+    if (selected_machine >= (int)machines.size())
+    {
+        selected_machine = (int)machines.size() - 1;
+    }
+
+    return true;
 }

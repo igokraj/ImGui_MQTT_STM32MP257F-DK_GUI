@@ -282,7 +282,11 @@ int main(int, char **)
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.642f), ImGuiCond_Always);
         ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_NoMove);
+        
         pred.draw_config_table();
+        pred.save_program_data(); // autosave, writes the file only every few minutes
+        pred.load_program_data(); // load program data (only once)
+
         ImGui::End();
 
         // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - END **********************

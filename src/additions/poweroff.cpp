@@ -15,10 +15,10 @@ void power::poweroff()
     }
     ImGui::SetItemTooltip("Shuts down Linux on the board");
 
-
     if (ImGui::BeginPopupModal(popup_name, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::Text("Are you sure you want to power off?");
+        ImGui::Text("Are you sure you want to power off?\n"
+                    "Note that machines in CALIBRATION or LEARNING phase will be returned to IDLE");
 
         if (ImGui::Button("Yes"))
         {

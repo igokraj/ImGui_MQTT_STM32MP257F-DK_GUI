@@ -186,6 +186,8 @@ struct MonitoringResult
 
     std::deque<double> recent_health_index_values;     // used for averaging
     std::deque<HealthIndexPoint> health_index_history; // used for the trend
+
+    bool plot_fitted = false; // fit the plot axes once
 };
 
 struct PredictionResult
@@ -215,34 +217,34 @@ class Predict
 {
 
 public:
-    static const int machine_count = 10; // also used for the MQTT topic list
+    static const int machine_count = 5; // create five machines at the start of the app
+
+    int next_id = 1; // only increases if the user adds another machine
 
     // Starting names and topics of the machines
     Predict()
     {
+
         for (int i = 0; i < machine_count; i++)
         {
-
-            int id = i + 1;
-            machines[i].config.machine_ID = std::to_string(id);
-
-            char topic[32];
-            snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
-            machines[i].config.vib_machine_topic = topic;
-
-            snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
-            machines[i].config.temp_machine_topic = topic;
-
+            add_machine();
         }
 
+        // create a dir for the machine settings files
         if (!std::filesystem::exists(settings_dir))
         {
             std::filesystem::create_directories(settings_dir);
         }
+
+        // create a dir for the saves of the app data
+        if (!std::filesystem::exists(program_data_dir))
+        {
+            std::filesystem::create_directories(program_data_dir);
+        }
     }
     ~Predict() = default;
 
-    // Setting edited by the user
+    // Settings edited by the user
     void give_machine_data(Machine &mach);
     void draw_config_table();
     void draw_temp_table(); // temperature window: list of machines + plot
@@ -281,19 +283,65 @@ public:
     // Prediction plot
     void draw_prediction_plot(Machine &mach);
 
-    // Save settings to json
+    // Save settings to json file
     void save_settings(Machine &mach, const std::string &name);
+
+    // Get settings from json file
+    void get_settings(Machine &mach, const std::string &name);
 
     // process mqtt msg in search of temp. value, draw temp. plot
     void add_temperature(Machine &mach, const std::string &payload);
     void draw_temp_plot(Machine &mach, const char *unit);
 
+    // add or remove machine
+    void add_machine();
+    bool remove_machine(int clicked_machine);
+
+    // getter for the MQTT class
+    // first const blocks changes through the reference, the second makes sure
+    // that this function does not change the Predict object
+    const std::vector<Machine> &get_machines() const
+    {
+        return machines;
+    }
+
+    // Save all the app data
+    void save_program_data();
+
+    // Load all the app data
+    void load_program_data();
 
 private:
-    Machine machines[machine_count];
+    // all machines handled by the program
+    std::vector<Machine> machines;
+
+    // for choosing the machine on the general list
     int selected_machine = 0; // index of the machine shown in the details panel
+
+    // for choosing the settings profile
+    int selected_profile = -1; // index of the saved profile, -1 = none chosen
+
+    // for removal of machines
+    int machine_to_remove = -1; // index, none at the start
 
     // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path settings_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "User_settings_dir";
+
+    // folder next to the program file (/proc/self/exe = link to the running program)
+    std::filesystem::path program_data_dir =
+        std::filesystem::read_symlink("/proc/self/exe").parent_path() / "Program_data_dir";
+
+    // max number of machines that can be handled by the program
+    int max_number_of_machines = 15;
+
+    // names of the profiles that have been saved to files
+    std::vector<std::string> saved_profiles;
+
+    // these values determine the interval between saves
+    std::chrono::steady_clock::time_point last_save = std::chrono::steady_clock::now();
+    static constexpr auto interval = std::chrono::minutes(5);
+
+    // flag which makes sure that the data is loaded only once 
+    bool app_data_loaded = false;
 };
