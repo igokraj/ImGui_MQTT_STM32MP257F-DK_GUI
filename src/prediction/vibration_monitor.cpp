@@ -180,8 +180,12 @@ void Predict::draw_prediction_plot(Machine &mach)
     {
 
         // draw threshold lines (alarm and warning)
+        ImPlot::SetupAxes("Time", "Health index");
 
-        ImPlot::SetupAxes("Time [h]", "Health index");
+        // X axis shows real clock time
+        ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Time);
+        ImPlot::GetStyle().UseLocalTime = true;
+        ImPlot::GetStyle().Use24HourClock = true;
 
         ImPlotSpec threshold_spec;
         threshold_spec.Flags = ImPlotInfLinesFlags_Horizontal;
@@ -194,13 +198,18 @@ void Predict::draw_prediction_plot(Machine &mach)
 
         if (res.health_index_history.size() >= 2)
         {
+            // offset = real time now - steady time now
+            // steady time + offset -> real time (unix seconds)
+            double offset = (double)std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()) - get_time_s();
+
+            // first point of the history in real time
+            double t0 = res.health_index_history.front().time_s + offset;
+
             std::vector<double> xs, ys;
-            double t0 = res.health_index_history.front().time_s;
 
             for (const HealthIndexPoint &p : res.health_index_history)
             {
-                // s -> h
-                xs.push_back((p.time_s - t0) / 3600);
+                xs.push_back(p.time_s + offset); // real time for the time axis
                 ys.push_back(p.health_index);
             }
 
@@ -208,13 +217,15 @@ void Predict::draw_prediction_plot(Machine &mach)
 
             if (res.start_prediction)
             {
+                // a -> health index growth per hour, so the line is calculated
+                // in hours from the first point, like in linear_regression
                 double a = res.health_index_growth;
 
                 double mean_x = 0.0, mean_y = 0.0;
 
                 for (size_t k = 0; k < xs.size(); k++)
                 {
-                    mean_x += xs[k];
+                    mean_x += (xs[k] - t0) / 3600.0; // real time -> hours from the first point
                     mean_y += ys[k];
                 }
 
@@ -225,13 +236,14 @@ void Predict::draw_prediction_plot(Machine &mach)
                 double b = mean_y - a * mean_x;
 
                 // end of the line at the alarm threshold
-                double x_end = xs.back();
+                double x_end = (xs.back() - t0) / 3600.0;
                 if (a > 0.0)
                 {
                     x_end = (cfg.alarm_health_index - b) / a;
                 }
 
-                double line_x[2] = {0.0, x_end};
+                // hours -> real time for the time axis
+                double line_x[2] = {t0, t0 + x_end * 3600.0};
 
                 // y = a * 0 + b = b -> beginning
                 double line_y[2] = {b, a * x_end + b};
