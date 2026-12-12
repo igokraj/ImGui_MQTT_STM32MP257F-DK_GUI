@@ -122,6 +122,7 @@ void Predict::draw_config_table()
         if (ImGui::Selectable(label, selected_machine == i))
         {
             selected_machine = i;
+            machines[i].monitoring.plot_fitted = false; // fit the plot to this machine's history
         }
 
         // dot at the right edge of the row, for every machine
@@ -469,6 +470,8 @@ void Predict::draw_config_table()
 
     ImGui::EndChild();
 }
+
+// ----------------- FUNCTIONS -----------------
 
 // ********** SAVE MACHINE SETTINGS TO FILE **********
 

@@ -31,3 +31,55 @@ read -p "2) ZDROWA PRACA: kliknij LEARNING, poczekaj ~75 s az nauka sie skonczy,
 echo wear > "$PHASE_FILE"
 read -p "3) DEGRADACJA: obserwuj wykres. Enter konczy symulacje "
 echo end > "$PHASE_FILE"; wait; rm -f "$PHASE_FILE"
+
+
+
+  Wartosci testowe (zeby test 3 maszyn trwal ok. 7 min):
+
+  include/prediction/vibration_prediction.h:
+    MachineConfig:
+      min_learning_time_h        = 1.0 / 60.0   (1 min,  normalnie 1.0)
+      history_point_interval_min = 0.25         (15 s,   normalnie 60.0)
+      slope_time_measurement_h   = 0.05         (3 min,  normalnie 24.0)
+    Predict (private):
+      interval = std::chrono::minutes(1)        (normalnie 5)
+
+  src/prediction/vibration_settings.cpp:
+    give_machine_data - format pol:
+      "Min learning time [h]"   -> "%.3f"       (normalnie "%.1f")
+      "History interval [min]"  -> "%.2f"       (normalnie "%.1f")
+    give_machine_data - dolne limity:
+      min_learning_time_h        < 1.0 / 60.0   (normalnie 1.0)
+      history_point_interval_min < 0.25         (normalnie 1.0)
+    reset_machine - te same 3 wartosci co w MachineConfig
+
+  Komenda do testowania 3 maszyn (ID1, ID2, ID3), calosc ok. 7 min:
+  ID1 - szybkie zuzycie, ID2 - wolne zuzycie, ID3 - zdrowa
+
+PHASE_FILE=$(mktemp); echo stop > "$PHASE_FILE"
+(
+  t=0
+  while true; do
+    phase=$(cat "$PHASE_FILE")
+    [ "$phase" = end ] && break
+    [ "$phase" = wear ] && t=$((t+1))
+    for id in 1 2 3; do
+      case $phase in
+        stop)    base=0.05 ;;
+        healthy) base=1.0 ;;
+        wear)    case $id in 1) rate=0.005 ;; 2) rate=0.0025 ;; 3) rate=0 ;; esac
+                 base=$(awk -v t=$t -v r=$rate 'BEGIN{print 1.0 + t*r}') ;;
+      esac
+      read x y z <<< $(awk -v b=$base -v s=$RANDOM 'BEGIN{srand(s); for(i=0;i<3;i++) printf "%.4f ", b/sqrt(3)*(0.95+0.1*rand())}')
+      mosquitto_pub -h localhost -t machine/ID$id/vib -m "{\"rms_x\":$x,\"rms_y\":$y,\"rms_z\":$z,\"crest_x\":3.0,\"crest_y\":3.0,\"crest_z\":3.0,\"kurt_x\":3.0,\"kurt_y\":3.0,\"kurt_z\":3.0}"
+      mosquitto_pub -h localhost -t machine/ID$id/temp -m "$(awk -v r=$RANDOM -v id=$id 'BEGIN{printf "%.1f", 25 + id*5 + r/32767*5}')"
+    done
+    sleep 1
+  done
+) &
+read -p "1) POSTOJ: kliknij CALIBRATE na ID1, ID2, ID3, poczekaj ~5 s, potem Enter "
+echo healthy > "$PHASE_FILE"
+read -p "2) ZDROWA PRACA: kliknij LEARNING na ID1, ID2, ID3, poczekaj ~70 s az beda PREDICTING, potem Enter "
+echo wear > "$PHASE_FILE"
+read -p "3) DEGRADACJA: po ~3 min pojawi sie trend i days left. Enter konczy symulacje "
+echo end > "$PHASE_FILE"; wait; rm -f "$PHASE_FILE"

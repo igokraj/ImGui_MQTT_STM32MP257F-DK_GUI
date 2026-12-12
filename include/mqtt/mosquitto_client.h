@@ -22,7 +22,6 @@ struct Message_published
     int qos;
 };
 
-
 class Predict;
 
 class MQTTClient
@@ -44,7 +43,6 @@ public:
     void draw_deepsleep_interval();
 
 private:
-
     // Connection
     struct mosquitto *mosq = nullptr;
     std::string host = "localhost";

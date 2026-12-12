@@ -186,6 +186,8 @@ struct MonitoringResult
 
     std::deque<double> recent_health_index_values;     // used for averaging
     std::deque<HealthIndexPoint> health_index_history; // used for the trend
+
+    bool plot_fitted = false; // fit the plot axes once
 };
 
 struct PredictionResult
@@ -215,7 +217,7 @@ class Predict
 {
 
 public:
-    static const int machine_count = 5; // create five machines at the start of the app 
+    static const int machine_count = 5; // create five machines at the start of the app
 
     int next_id = 1; // only increases if the user adds another machine
 
@@ -228,14 +230,21 @@ public:
             add_machine();
         }
 
+        // create a dir for the machine settings files
         if (!std::filesystem::exists(settings_dir))
         {
             std::filesystem::create_directories(settings_dir);
         }
+
+        // create a dir for the saves of the app data
+        if (!std::filesystem::exists(program_data_dir))
+        {
+            std::filesystem::create_directories(program_data_dir);
+        }
     }
     ~Predict() = default;
 
-    // Setting edited by the user
+    // Settings edited by the user
     void give_machine_data(Machine &mach);
     void draw_config_table();
     void draw_temp_table(); // temperature window: list of machines + plot
@@ -286,16 +295,21 @@ public:
 
     // add or remove machine
     void add_machine();
-    bool remove_machine(int clicked_machine); 
+    bool remove_machine(int clicked_machine);
 
     // getter for the MQTT class
     // first const blocks changes through the reference, the second makes sure
     // that this function does not change the Predict object
-    const std::vector<Machine>& get_machines() const
+    const std::vector<Machine> &get_machines() const
     {
         return machines;
     }
 
+    // Save all the app data
+    void save_program_data();
+
+    // Load all the app data
+    void load_program_data();
 
 private:
     // all machines handled by the program
@@ -314,9 +328,20 @@ private:
     std::filesystem::path settings_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "User_settings_dir";
 
+    // folder next to the program file (/proc/self/exe = link to the running program)
+    std::filesystem::path program_data_dir =
+        std::filesystem::read_symlink("/proc/self/exe").parent_path() / "Program_data_dir";
+
     // max number of machines that can be handled by the program
     int max_number_of_machines = 15;
 
     // names of the profiles that have been saved to files
     std::vector<std::string> saved_profiles;
+
+    // these values determine the interval between saves
+    std::chrono::steady_clock::time_point last_save = std::chrono::steady_clock::now();
+    static constexpr auto interval = std::chrono::minutes(5);
+
+    // flag which makes sure that the data is loaded only once 
+    bool app_data_loaded = false;
 };
