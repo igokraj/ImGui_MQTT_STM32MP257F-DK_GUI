@@ -339,4 +339,7 @@ private:
     // these values determine the interval between saves
     std::chrono::steady_clock::time_point last_save = std::chrono::steady_clock::now();
     static constexpr auto interval = std::chrono::minutes(5);
+
+    // flag which maks sure that data is loaded only once 
+    bool app_data_loaded = false;
 };
