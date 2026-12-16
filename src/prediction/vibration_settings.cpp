@@ -101,6 +101,10 @@ void Predict::draw_config_table()
 
     const char *popup_remove = "Confirm remove machine";
 
+    // drag and drop of the rows
+    int dragged_row = -1; // row held by the mouse
+    int hovered_row = -1; // row under the mouse
+
     for (int i = 0; i < (int)machines.size(); i++)
     {
         // each machine has a button to remove it (the popup is drawn once, after the loop)
@@ -119,10 +123,23 @@ void Predict::draw_config_table()
         char label[32];
         snprintf(label, sizeof(label), "Machine ID%s    ", machines[i].config.machine_ID.c_str()); // spaces = room for the dot
 
-        if (ImGui::Selectable(label, selected_machine == i))
+        // row as high as the X button -> rows touch each other without gaps
+        // (with gaps, the mouse between rows hovers nothing and dragging jumps to the top)
+        if (ImGui::Selectable(label, selected_machine == i, 0, ImVec2(0.0f, ImGui::GetFrameHeight())))
         {
             selected_machine = i;
             machines[i].monitoring.plot_fitted = false; // fit the plot to this machine's history
+        }
+
+        // DRAG AND DROP
+        // remember which row is held and which row is under the mouse
+        if (ImGui::IsItemActive())
+        {
+            dragged_row = i;
+        }
+        if (ImGui::IsMouseHoveringRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()))
+        {
+            hovered_row = i;
         }
 
         // dot at the right edge of the row, for every machine
@@ -130,6 +147,24 @@ void Predict::draw_config_table()
 
         ImGui::SetItemTooltip(
             "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM");
+    }
+
+    // DRAG AND DROP
+    if (dragged_row >= 0 && hovered_row >= 0 && hovered_row != dragged_row)
+    {
+        int n_next = dragged_row + (hovered_row < dragged_row ? -1 : 1);
+
+        std::swap(machines[dragged_row], machines[n_next]);
+
+        // the selection follows the moved machine
+        if (selected_machine == dragged_row)
+        {
+            selected_machine = n_next;
+        }
+        else if (selected_machine == n_next)
+        {
+            selected_machine = dragged_row;
+        }
     }
 
     // ********** REMOVE MACHINE POPUP **********
@@ -790,9 +825,9 @@ void Predict::add_machine()
 {
     Machine new_machine; // default settings
 
-    // before adding new machine this for loop searches if theres is a 
+    // before adding new machine this for loop searches if theres is a
     // blank spot and if so it gives this blank spot number to the new machine
-    
+
     // for example lets we have machines: 1, 2, 3, 5, 6
     // so another machines will be assigned number 4 instead of 7
     if ((int)machines.size() < max_number_of_machines)
