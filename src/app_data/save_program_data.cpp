@@ -25,19 +25,17 @@ static const char *state_to_text(MachineState state)
 // ************* SAVE ALL ***************
 
 // save all program data into one json file
-void Predict::save_program_data()
+void Predict::save_program_data(bool manual)
 {
     std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
 
-    if (now - last_save >= interval)
+    if (now - last_save >= interval || manual)
     {
         // reset timer at the start, because the rest of the function
         // can fail, which would result in the timer not being reset
         last_save = now;
 
         nlohmann::ordered_json head;
-
-        head["next_id"] = next_id;
 
         // get subscribed topics
         if (mqtt_ != nullptr)
@@ -88,6 +86,12 @@ void Predict::save_program_data()
         }
         // write the data of the whole program to the file
         app_data_file << head.dump(4) << std::endl;
+
+        // info only for the manual save (the autosave works in the background)
+        if (manual)
+        {
+            draw_info("App data saved");
+        }
     }
 }
 
@@ -121,11 +125,6 @@ void Predict::load_program_data()
         {
             // json to store data
             j = nlohmann::ordered_json::parse(file);
-
-            if (j.contains("next_id") && j["next_id"].is_number_integer())
-            {
-                next_id = j["next_id"].get<int>();
-            }
 
             // subscribed MQTT topics, on_connect subscribes them after connecting
             if (mqtt_ != nullptr && j.contains("sub_topics") && j["sub_topics"].is_array())

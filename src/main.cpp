@@ -188,15 +188,21 @@ int main(int, char **)
         const float W = io.DisplaySize.x;
         const float H = io.DisplaySize.y;
 
-        // ********************** 1) SYSTEM SHUTDOWN - START **********************
+        // ********************** 1) SYSTEM SHUTDOWN AND SAVE - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.080f, H * 0.105f), ImGuiCond_Always);
-        ImGui::Begin("Shutdown", NULL, ImGuiWindowFlags_NoMove);
+        ImGui::Begin("Shutdown, save", NULL, ImGuiWindowFlags_NoMove);
         pow.poweroff();
+
+        if (ImGui::Button("Save"))
+        {
+            pred.save_program_data(true);
+        }
+
         ImGui::End();
 
-        // ********************** 1) SYSTEM SHUTDOWN - END **********************
+        // ********************** 1) SYSTEM SHUTDOWN AND SAVE - END **********************
 
         // ********************** 2) TIME - START **********************
 

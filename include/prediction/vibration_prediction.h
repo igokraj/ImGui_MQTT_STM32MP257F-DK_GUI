@@ -221,8 +221,6 @@ class Predict
 public:
     static const int machine_count = 5; // create five machines at the start of the app
 
-    int next_id = 1; // only increases if the user adds another machine
-
     // Starting names and topics of the machines
     Predict()
     {
@@ -311,15 +309,14 @@ public:
     }
 
     // Save all the app data
-    void save_program_data();
+    void save_program_data(bool manual = false); // manual = true -> save now, without waiting for the timer
 
     // Load all the app data
     void load_program_data();
 
 private:
-
     // MQTT client (to read the subscribed topics)
-    MQTTClient *mqtt_ = nullptr; 
+    MQTTClient *mqtt_ = nullptr;
 
     // all machines handled by the program
     std::vector<Machine> machines;
@@ -351,6 +348,6 @@ private:
     std::chrono::steady_clock::time_point last_save = std::chrono::steady_clock::now();
     static constexpr auto interval = std::chrono::minutes(5);
 
-    // flag which makes sure that the data is loaded only once 
+    // flag which makes sure that the data is loaded only once
     bool app_data_loaded = false;
 };

@@ -790,10 +790,32 @@ void Predict::add_machine()
 {
     Machine new_machine; // default settings
 
+    // before adding new machine this for loop searches if theres is a 
+    // blank spot and if so it gives this blank spot number to the new machine
+    
+    // for example lets we have machines: 1, 2, 3, 5, 6
+    // so another machines will be assigned number 4 instead of 7
     if ((int)machines.size() < max_number_of_machines)
     {
-        int id = next_id;
-        next_id++;
+        int id = -1;
+        for (int option = 1; option <= max_number_of_machines; option++)
+        {
+            bool used = false;
+
+            for (const Machine &m : machines)
+            {
+                if (m.config.machine_ID == std::to_string(option))
+                {
+                    used = true;
+                    break;
+                }
+            }
+            if (!used)
+            {
+                id = option;
+                break;
+            }
+        }
 
         new_machine.config.machine_ID = std::to_string(id);
 
