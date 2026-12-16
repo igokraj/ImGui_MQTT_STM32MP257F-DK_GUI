@@ -31,7 +31,7 @@ public:
     MQTTClient();
     ~MQTTClient();
 
-    void set_predict(Predict *p) { p_ = p; }
+    void set_predict(Predict *p) { pred_ = p; }
 
     bool publish(const char *topic, const char *message, int qos = 0, bool retain = false);
     bool connect(const char *host, int port);
@@ -42,6 +42,28 @@ public:
     void draw_subscriptions();
     void draw_deepsleep_interval();
 
+
+    // getter for the Predict class (to acces the subscribed topcis)
+    const std::vector<std::string> &get_sub_topics() const
+    {
+        return sub_topics;
+    }
+
+    // setter (sets subscribed_topics from loaded data in MQTT class)
+    // it is needed because load_data function is in the predciton class
+    void set_subscribed_topics(std::vector<std::string> &loaded_topics)
+    {
+        sub_topics = loaded_topics;
+
+        if (connected)
+        {
+            for (const std::string &t : sub_topics)
+            {
+                mosquitto_subscribe(mosq, nullptr, t.c_str(), qos_sub);
+            }
+        }
+    }
+
 private:
     // Connection
     struct mosquitto *mosq = nullptr;
@@ -51,7 +73,7 @@ private:
     std::chrono::steady_clock::time_point last_attempt; // last reconnect attempt
 
     // Prediction module (receives MQTT messages)
-    Predict *p_ = nullptr;
+    Predict *pred_ = nullptr;
 
     // Last received message
     std::string last_topic;

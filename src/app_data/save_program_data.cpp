@@ -3,6 +3,7 @@
 #include "nlohmann/json.hpp"
 #include <chrono>
 #include <fstream>
+#include "mqtt/mosquitto_client.h"
 
 // state as text, so the file is readable and does not depend on the enum order
 static const char *state_to_text(MachineState state)
@@ -37,6 +38,12 @@ void Predict::save_program_data()
         nlohmann::ordered_json head;
 
         head["next_id"] = next_id;
+
+        // get subscribed topics
+        if (mqtt_ != nullptr)
+        {
+            head["sub_topics"] = mqtt_->get_sub_topics();
+        }
 
         for (const Machine &mach : machines)
         {
@@ -120,8 +127,19 @@ void Predict::load_program_data()
                 next_id = j["next_id"].get<int>();
             }
 
-            // remove default data
-            machines.clear();
+            // subscribed MQTT topics, on_connect subscribes them after connecting
+            if (mqtt_ != nullptr && j.contains("sub_topics") && j["sub_topics"].is_array())
+            {
+                std::vector<std::string> topics = j["sub_topics"].get<std::vector<std::string>>();
+                mqtt_->set_subscribed_topics(topics);
+            }
+
+            // remove default data, but only if the file has machines to replace them
+            // (otherwise the program would have 0 machines)
+            if (j.contains("machines") && j["machines"].is_array() && !j["machines"].empty())
+            {
+                machines.clear();
+            }
 
             // go through all the machines in the JSON file
             for (const nlohmann::ordered_json &m : j["machines"])

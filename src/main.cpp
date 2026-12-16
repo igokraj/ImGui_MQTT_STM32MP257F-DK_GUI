@@ -151,8 +151,10 @@ int main(int, char **)
     MQTTClient mqtt;
     power pow;
     Predict pred;
-    mqtt.connect("localhost", 1883);
     mqtt.set_predict(&pred);
+    pred.set_mqtt(&mqtt);
+    pred.load_program_data();        // fills sub_topics before connecting
+    mqtt.connect("localhost", 1883); // on_connect subscribes the loaded topics
 #ifdef __EMSCRIPTEN__
     // For an Emscripten build we are disabling file-system access, so let's not attempt to do a fopen() of the imgui.ini file.
     // You may manually call LoadIniSettingsFromMemory() to load settings from your own storage.
@@ -285,7 +287,6 @@ int main(int, char **)
         
         pred.draw_config_table();
         pred.save_program_data(); // autosave, writes the file only every few minutes
-        pred.load_program_data(); // load program data (only once)
 
         ImGui::End();
 

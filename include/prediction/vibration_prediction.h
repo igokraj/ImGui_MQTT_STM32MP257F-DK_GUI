@@ -213,6 +213,8 @@ struct Machine
     TempData temp_data;
 };
 
+class MQTTClient;
+
 class Predict
 {
 
@@ -243,6 +245,9 @@ public:
         }
     }
     ~Predict() = default;
+
+    // MQTT client (to read the subscribed topics)
+    void set_mqtt(MQTTClient *p) { mqtt_ = p; }
 
     // Settings edited by the user
     void give_machine_data(Machine &mach);
@@ -312,6 +317,10 @@ public:
     void load_program_data();
 
 private:
+
+    // MQTT client (to read the subscribed topics)
+    MQTTClient *mqtt_ = nullptr; 
+
     // all machines handled by the program
     std::vector<Machine> machines;
 

@@ -146,9 +146,9 @@ void MQTTClient::on_message(struct mosquitto *mosq, void *obj, const struct mosq
     }
 
     // push data for the prediction table and temperature display
-    if (self->p_)
+    if (self->pred_)
     {
-        self->p_->pass_payload(m.topic, m.payload);
+        self->pred_->pass_payload(m.topic, m.payload);
     }
 }
 
@@ -177,9 +177,9 @@ void MQTTClient::draw()
     // list of machine topics
     if (ImGui::BeginCombo("Available topics##sub", sub_input))
     {
-        if (p_ != nullptr)
+        if (pred_ != nullptr)
         {
-            const std::vector<Machine> &machines = p_->get_machines();
+            const std::vector<Machine> &machines = pred_->get_machines();
 
             for (const Machine &mach : machines)
             {
