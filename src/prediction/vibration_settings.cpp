@@ -172,7 +172,7 @@ void Predict::draw_config_table()
     if (ImGui::BeginPopupModal(popup_remove, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::Text("Remove machine ID%s?", machines[machine_to_remove].config.machine_ID.c_str());
-        ImGui::Text("All the data will be lost...");
+        ImGui::Text("All data will be lost...");
         ImGui::Spacing();
 
         if (ImGui::Button("Yes"))
@@ -470,10 +470,20 @@ void Predict::draw_config_table()
     {
         for (int p = 0; p < (int)saved_profiles.size(); p++)
         {
+            // unique ID for every X button
+            if (ImGui::Button(("X##profile" + std::to_string(p)).c_str()))
+            {
+                delete_settings(saved_profiles[p], p);
+                break; // the list has changed -> stop drawing it in this frame
+            }
+            ImGui::SetItemTooltip("Removes the profile %s", saved_profiles[p].c_str());
+
+            ImGui::SameLine();
             if (ImGui::Selectable(saved_profiles[p].c_str(), selected_profile == p))
             {
                 selected_profile = p; // remember which profile was clicked
             }
+
             // preview of the profile values on hover
             if (ImGui::BeginItemTooltip())
             {
@@ -507,7 +517,6 @@ void Predict::draw_config_table()
 }
 
 // ----------------- FUNCTIONS -----------------
-
 
 // ********** RESET MACHINE **********
 

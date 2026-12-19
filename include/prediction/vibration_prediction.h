@@ -292,6 +292,9 @@ public:
     // Get settings from json file
     void get_settings(Machine &mach, const std::string &name);
 
+    // Delete settings file
+    void delete_settings(const std::string &name, int position);
+
     // process mqtt msg in search of temp. value, draw temp. plot
     void add_temperature(Machine &mach, const std::string &payload);
     void draw_temp_plot(Machine &mach, const char *unit);
@@ -313,6 +316,7 @@ public:
 
     // Load all the app data
     void load_program_data();
+    
 
 private:
     // MQTT client (to read the subscribed topics)

@@ -331,6 +331,61 @@ void Predict::save_settings(Machine &mach, const std::string &name)
     draw_info("Successfully saved settings for machine\nIt is now available in the list below");
 }
 
+// ********** DELETE MACHINE SETTINGS FILE **********
+
+// delete the json file with settings and remove it from the saved profiles list
+void Predict::delete_settings(const std::string &name, int position)
+{
+
+    // path to the saved profiles
+    std::filesystem::path path = settings_dir / (name + ".json");
+
+    // remove a file with settings if it exists
+    if (std::filesystem::exists(path))
+    {
+        // remove file
+        std::filesystem::remove(path);
+
+        // remove position from the vector
+        saved_profiles.erase(saved_profiles.begin() + position);
+
+   
+        // fix the chosen profile (explanation belowe)
+        if (selected_profile == position)
+        {
+            selected_profile = -1; // the chosen profile was removed
+        }
+        else if (selected_profile > position)
+        {
+            selected_profile--; // profiles after it moved one place up
+        }
+
+
+        /* EXAMPLE
+
+    Let's say we have 4 people in the queue
+    1. a
+    2. b -> to be removed
+    3. c
+    4. d -> selected
+
+    so...
+
+    d was at the fourth spot and after the removal of b it is at the third spot
+
+    that's why we need to manually change the selected number
+
+    */
+   
+
+        draw_info("Successfully removed settings for machine");
+    }
+    else
+    {
+        draw_error("This file does not exist");
+    }
+}
+
 // ********** GET MACHINE SETTINGS FROM FILE **********
 
 // get user settings from json file (for example to put it into another machine settings)
@@ -400,7 +455,7 @@ void Predict::get_settings(Machine &mach, const std::string &name)
             cfg.max_temperature = j["max_temperature"].get<double>();
         }
 
-        draw_info("Successfully loaded settings from...");
+        draw_info("Successfully loaded settings");
     }
     catch (const nlohmann::ordered_json::exception &)
     {
