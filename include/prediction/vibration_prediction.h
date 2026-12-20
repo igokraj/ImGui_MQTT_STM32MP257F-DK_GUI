@@ -15,6 +15,9 @@
 
 class MQTTClient;
 
+// MachineConfig -> json (settings only, without ID and topics), defined in program_data.cpp
+nlohmann::ordered_json config_to_json(const MachineConfig &cfg);
+
 class Predict
 {
 
