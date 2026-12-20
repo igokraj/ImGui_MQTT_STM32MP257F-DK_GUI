@@ -22,6 +22,25 @@ static const char *state_to_text(MachineState state)
     return "IDLE";
 }
 
+
+// MachineConfig to json (settings only, without ID and topics)
+nlohmann::ordered_json config_to_json(const MachineConfig &cfg)
+{
+    nlohmann::ordered_json json;
+    json["min_noise_calibration_samples"] = cfg.min_noise_calibration_samples;
+    json["running_threshold_multiplier"] = cfg.running_threshold_multiplier;
+    json["min_learning_measurements"] = cfg.min_learning_measurements;
+    json["min_learning_time_h"] = cfg.min_learning_time_h;
+    json["health_index_averaging_count"] = cfg.health_index_averaging_count;
+    json["warning_health_index"] = cfg.warning_health_index;
+    json["alarm_health_index"] = cfg.alarm_health_index;
+    json["slope_time_measurement_h"] = cfg.slope_time_measurement_h;
+    json["history_point_interval_min"] = cfg.history_point_interval_min;
+    json["max_temperature"] = cfg.max_temperature;
+
+    return json;
+}
+
 // ************* SAVE ALL ***************
 
 // save all program data into one json file
@@ -54,16 +73,7 @@ void Predict::save_program_data(bool manual)
             m["state"] = state_to_text(mach.state);
 
             // settings in section "config"
-            m["config"]["min_noise_calibration_samples"] = mach.config.min_noise_calibration_samples;
-            m["config"]["running_threshold_multiplier"] = mach.config.running_threshold_multiplier;
-            m["config"]["min_learning_measurements"] = mach.config.min_learning_measurements;
-            m["config"]["min_learning_time_h"] = mach.config.min_learning_time_h;
-            m["config"]["health_index_averaging_count"] = mach.config.health_index_averaging_count;
-            m["config"]["warning_health_index"] = mach.config.warning_health_index;
-            m["config"]["alarm_health_index"] = mach.config.alarm_health_index;
-            m["config"]["slope_time_measurement_h"] = mach.config.slope_time_measurement_h;
-            m["config"]["history_point_interval_min"] = mach.config.history_point_interval_min;
-            m["config"]["max_temperature"] = mach.config.max_temperature;
+            m["config"] = config_to_json(mach.config);
 
             // results of calibration and learning in section "baseline"
             m["baseline"]["running_rms_threshold"] = mach.baseline.running_rms_threshold;
@@ -110,7 +120,7 @@ void Predict::load_program_data()
         {
             if (entry.path().extension() == ".json")
             {
-                // stem returns IDx in IDx.json file as string
+                // stem() returns "IDx" from the "IDx.json" file name
                 saved_profiles.push_back(entry.path().stem().string());
             }
         }
@@ -277,189 +287,5 @@ void Predict::load_program_data()
             draw_error("Failed to get data from json");
             return;
         }
-    }
-}
-
-// ********** SAVE MACHINE SETTINGS TO FILE **********
-
-// save user settings into json file
-void Predict::save_settings(Machine &mach, const std::string &name)
-{
-
-    // return error if there is already a profile with this name
-    for (const std::filesystem::directory_entry &entry : std::filesystem::directory_iterator(settings_dir))
-    {
-        if (entry.path().filename() == name + ".json")
-        {
-            draw_error("There is already an existing profile\nDelete the existing one to create it");
-            return;
-        }
-    }
-
-    MachineConfig &cfg = mach.config;
-
-    nlohmann::ordered_json json;
-
-    json["name"] = name;
-
-    json["min_noise_calibration_samples"] = cfg.min_noise_calibration_samples;
-    json["running_threshold_multiplier"] = cfg.running_threshold_multiplier;
-    json["min_learning_measurements"] = cfg.min_learning_measurements;
-    json["min_learning_time_h"] = cfg.min_learning_time_h;
-    json["health_index_averaging_count"] = cfg.health_index_averaging_count;
-    json["warning_health_index"] = cfg.warning_health_index;
-    json["alarm_health_index"] = cfg.alarm_health_index;
-    json["slope_time_measurement_h"] = cfg.slope_time_measurement_h;
-    json["history_point_interval_min"] = cfg.history_point_interval_min;
-    json["max_temperature"] = cfg.max_temperature;
-
-    std::filesystem::path path = settings_dir / (name + ".json");
-
-    std::ofstream json_file(path);
-    if (!json_file.is_open())
-    {
-        draw_error("Failed to save settings...");
-        return;
-    }
-    // write the machine profile to its own file
-    json_file << json.dump(4) << std::endl;
-
-    // store the name of the saved profile so it can be accessed later
-    // (tells which files we have)
-    saved_profiles.push_back(name);
-
-    draw_info("Successfully saved settings for machine\nIt is now available in the list below");
-}
-
-// ********** DELETE MACHINE SETTINGS FILE **********
-
-// delete the json file with settings and remove it from the saved profiles list
-void Predict::delete_settings(const std::string &name, int position)
-{
-
-    // path to the saved profiles
-    std::filesystem::path path = settings_dir / (name + ".json");
-
-    // remove a file with settings if it exists
-    if (std::filesystem::exists(path))
-    {
-        // remove file
-        std::filesystem::remove(path);
-
-        // remove position from the vector
-        saved_profiles.erase(saved_profiles.begin() + position);
-
-   
-        // fix the chosen profile (explanation belowe)
-        if (selected_profile == position)
-        {
-            selected_profile = -1; // the chosen profile was removed
-        }
-        else if (selected_profile > position)
-        {
-            selected_profile--; // profiles after it moved one place up
-        }
-
-
-        /* EXAMPLE
-
-    Let's say we have 4 people in the queue
-    1. a
-    2. b -> to be removed
-    3. c
-    4. d -> selected
-
-    so...
-
-    d was at the fourth spot and after the removal of b it is at the third spot
-
-    that's why we need to manually change the selected number
-
-    */
-   
-
-        draw_info("Successfully removed settings for machine");
-    }
-    else
-    {
-        draw_error("This file does not exist");
-    }
-}
-
-// ********** GET MACHINE SETTINGS FROM FILE **********
-
-// get user settings from json file (for example to put it into another machine settings)
-void Predict::get_settings(Machine &mach, const std::string &name)
-{
-
-    MachineConfig &cfg = mach.config;
-
-    std::filesystem::path path = settings_dir / (name + ".json");
-    std::ifstream file(path);
-
-    if (!file.is_open())
-    {
-        draw_error("Failed to open file...");
-        return;
-    }
-
-    nlohmann::ordered_json j;
-
-    try
-    {
-        j = nlohmann::ordered_json::parse(file);
-
-        // put json data into machine settings (wrong value -> setting stays as it was)
-
-        // int values
-        if (j.contains("min_noise_calibration_samples") && j["min_noise_calibration_samples"].is_number_integer())
-        {
-            cfg.min_noise_calibration_samples = j["min_noise_calibration_samples"].get<int>();
-        }
-        if (j.contains("min_learning_measurements") && j["min_learning_measurements"].is_number_integer())
-        {
-            cfg.min_learning_measurements = j["min_learning_measurements"].get<int>();
-        }
-        if (j.contains("health_index_averaging_count") && j["health_index_averaging_count"].is_number_integer())
-        {
-            cfg.health_index_averaging_count = j["health_index_averaging_count"].get<int>();
-        }
-
-        // double values
-        if (j.contains("running_threshold_multiplier") && j["running_threshold_multiplier"].is_number())
-        {
-            cfg.running_threshold_multiplier = j["running_threshold_multiplier"].get<double>();
-        }
-        if (j.contains("min_learning_time_h") && j["min_learning_time_h"].is_number())
-        {
-            cfg.min_learning_time_h = j["min_learning_time_h"].get<double>();
-        }
-        if (j.contains("warning_health_index") && j["warning_health_index"].is_number())
-        {
-            cfg.warning_health_index = j["warning_health_index"].get<double>();
-        }
-        if (j.contains("alarm_health_index") && j["alarm_health_index"].is_number())
-        {
-            cfg.alarm_health_index = j["alarm_health_index"].get<double>();
-        }
-        if (j.contains("slope_time_measurement_h") && j["slope_time_measurement_h"].is_number())
-        {
-            cfg.slope_time_measurement_h = j["slope_time_measurement_h"].get<double>();
-        }
-        if (j.contains("history_point_interval_min") && j["history_point_interval_min"].is_number())
-        {
-            cfg.history_point_interval_min = j["history_point_interval_min"].get<double>();
-        }
-        if (j.contains("max_temperature") && j["max_temperature"].is_number())
-        {
-            cfg.max_temperature = j["max_temperature"].get<double>();
-        }
-
-        draw_info("Successfully loaded settings");
-    }
-    catch (const nlohmann::ordered_json::exception &)
-    {
-        draw_error("Failed to get data from json");
-        return;
     }
 }

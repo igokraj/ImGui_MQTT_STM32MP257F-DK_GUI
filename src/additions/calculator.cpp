@@ -44,7 +44,7 @@ void Calculator::draw()
         }
     }
 
-    // 4. rząd: 0, C, =, *
+    // 4th row: 0, C, =, *
     if (ImGui::Button("0", ImVec2(100, 100)))
     {
         if (op_active)

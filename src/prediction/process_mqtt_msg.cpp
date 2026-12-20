@@ -60,7 +60,7 @@ void Predict::pass_payload(const std::string &topic, const std::string &payload)
         // Temperature message is for this machine -> process it
         if (topic == machines[i].config.temp_machine_topic)
         {
-            // save machines temperature values
+            // save the machine's temperature values
             add_temperature(machines[i], payload);
             return;
         }

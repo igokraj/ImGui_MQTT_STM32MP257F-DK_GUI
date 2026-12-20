@@ -43,14 +43,14 @@ public:
     void draw_deepsleep_interval();
 
 
-    // getter for the Predict class (to acces the subscribed topcis)
+    // getter for the Predict class (to access the subscribed topics)
     const std::vector<std::string> &get_sub_topics() const
     {
         return sub_topics;
     }
 
-    // setter (sets subscribed_topics from loaded data in MQTT class)
-    // it is needed because load_data function is in the predciton class
+    // setter (sets sub_topics in the MQTT class from the loaded data)
+    // it is needed because load_program_data() is in the Predict class
     void set_subscribed_topics(std::vector<std::string> &loaded_topics)
     {
         sub_topics = loaded_topics;

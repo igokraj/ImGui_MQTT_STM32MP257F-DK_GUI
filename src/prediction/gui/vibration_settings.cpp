@@ -5,10 +5,34 @@
 #include <fstream>
 #include <string>
 
-// functions definitions
+// function declarations
 static void draw_days_left(const char *label, double days);
 static void draw_status_diode(ImU32 colour);
 static void draw_tab_dot_vib(Machine &mach);
+
+// ********** VIBRATION WINDOW **********
+
+void Predict::draw_config_table()
+{
+    // error and info popup - must be drawn every frame
+    draw_error();
+    draw_info();
+
+    // ---------- LEFT: list of machines ----------
+
+    draw_machine_list();
+
+    ImGui::SameLine();
+
+    // ---------- RIGHT: details of the selected machine ----------
+
+    // reference to the selected machine
+    Machine &mach = machines[selected_machine];
+
+    draw_machine_details(mach);
+
+    draw_additional_options(mach);
+}
 
 // ********** MACHINE SETTINGS **********
 
@@ -84,17 +108,11 @@ void Predict::give_machine_data(Machine &mach)
         cfg.history_point_interval_min = 1.0;
 }
 
-// ********** MACHINES TABS **********
+// ********** MACHINE LIST **********
 
-void Predict::draw_config_table()
+void Predict::draw_machine_list()
 {
-    // error and info popup - must be drawn every frame
-    draw_error();
-    draw_info();
-
     ImGui::SeparatorText("Machines");
-
-    // ---------- LEFT: list of machines ----------
 
     ImGui::BeginChild("machine_list", ImVec2(360, 0),
                       ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX);
@@ -104,13 +122,13 @@ void Predict::draw_config_table()
     // drag and drop of the rows
     int dragged_row = -1; // row held by the mouse
     int hovered_row = -1; // row under the mouse
-
+    
     for (int i = 0; i < (int)machines.size(); i++)
     {
         // each machine has a button to remove it (the popup is drawn once, after the loop)
         if (ImGui::Button(("X##" + std::to_string(i)).c_str()))
         {
-            // this variable is obligatory in this case because
+            // this variable is needed in this case because
             // the popup window with the confirmation is outside the for loop
             machine_to_remove = i; // remember which machine has been clicked
             ImGui::OpenPopup(popup_remove);
@@ -118,11 +136,11 @@ void Predict::draw_config_table()
         ImGui::SetItemTooltip("Removes this machine");
 
         ImGui::SameLine();
-
+        
         // !!! After removing a machine, the other machines keep their IDs (they are not renumbered)
         char label[32];
         snprintf(label, sizeof(label), "Machine ID%s    ", machines[i].config.machine_ID.c_str()); // spaces = room for the dot
-
+        
         // row as high as the X button -> rows touch each other without gaps
         // (with gaps, the mouse between rows hovers nothing and dragging jumps to the top)
         if (ImGui::Selectable(label, selected_machine == i, 0, ImVec2(0.0f, ImGui::GetFrameHeight())))
@@ -144,7 +162,7 @@ void Predict::draw_config_table()
 
         // dot at the right edge of the row, for every machine
         draw_tab_dot_vib(machines[i]);
-
+        
         ImGui::SetItemTooltip(
             "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM");
     }
@@ -153,7 +171,7 @@ void Predict::draw_config_table()
     if (dragged_row >= 0 && hovered_row >= 0 && hovered_row != dragged_row)
     {
         int n_next = dragged_row + (hovered_row < dragged_row ? -1 : 1);
-
+        
         std::swap(machines[dragged_row], machines[n_next]);
 
         // the selection follows the moved machine
@@ -199,22 +217,21 @@ void Predict::draw_config_table()
     ImGui::SetItemTooltip("Adds another machine\nMax. number of machines is: %d", max_number_of_machines);
 
     ImGui::EndChild();
+}
 
-    ImGui::SameLine();
+// ********** MACHINE DETAILS **********
 
-    // ---------- RIGHT: details of the selected machine ----------
-
+void Predict::draw_machine_details(Machine &mach)
+{
     ImGui::BeginChild("machine_details", ImVec2(0, 0), ImGuiChildFlags_Borders);
 
-    int i = selected_machine;
-
-    switch (machines[i].state)
+    switch (mach.state)
     {
     case MachineState::IDLE:
     {
         if (ImGui::Button("CALIBRATE"))
         {
-            start_calibration(machines[i]);
+            start_calibration(mach);
         }
         ImGui::SetItemTooltip("Machine must be STOPPED. Measures the background noise");
         break;
@@ -223,8 +240,8 @@ void Predict::draw_config_table()
     case MachineState::CALIBRATION:
 
     {
-        int samples = machines[i].baseline.standstill_rms.sample_count();
-        int total = machines[i].config.min_noise_calibration_samples;
+        int samples = mach.baseline.standstill_rms.sample_count();
+        int total = mach.config.min_noise_calibration_samples;
 
         ImGui::Text("Keep the machine stopped, calibrating...");
         ImGui::ProgressBar((float)samples / total);
@@ -234,15 +251,15 @@ void Predict::draw_config_table()
 
     case MachineState::LEARNING:
     {
-        if (machines[i].baseline.calibrating_finished)
+        if (mach.baseline.calibrating_finished)
         {
-            if (!machines[i].baseline.start_learning)
+            if (!mach.baseline.start_learning)
             {
                 ImGui::Text("Machine is calibrated");
                 ImGui::Text("Start the machine and press \"LEARNING\" button to start learning");
                 if (ImGui::Button("LEARNING"))
                 {
-                    start_learning(machines[i]);
+                    start_learning(mach);
                 }
                 ImGui::SetItemTooltip("Machine must be RUNNING. Learns its normal vibration");
             }
@@ -250,15 +267,15 @@ void Predict::draw_config_table()
             {
                 // SAMPLES BAR
 
-                int samples = machines[i].baseline.healthy_rms.sample_count();
-                int total = machines[i].config.min_learning_measurements;
+                int samples = mach.baseline.healthy_rms.sample_count();
+                int total = mach.config.min_learning_measurements;
 
                 // TIME BAR
 
                 // get the learning phase start time
-                double start_time = machines[i].baseline.phase_start_time_s;
+                double start_time = mach.baseline.phase_start_time_s;
                 // h -> s (how much time must pass)
-                double learning_time_s = machines[i].config.min_learning_time_h * 3600.0;
+                double learning_time_s = mach.config.min_learning_time_h * 3600.0;
                 double elapsed_s = get_time_s() - start_time;
 
                 ImGui::Text("System is learning...");
@@ -290,8 +307,8 @@ void Predict::draw_config_table()
 
     case MachineState::PREDICTING:
     {
-        MonitoringResult &res = machines[i].monitoring;
-        PredictionResult &d = machines[i].days;
+        MonitoringResult &res = mach.monitoring;
+        PredictionResult &d = mach.days;
 
         ImGui::SeparatorText("Machine ON/OFF");
 
@@ -304,8 +321,8 @@ void Predict::draw_config_table()
             ImGui::TextColored(ImVec4_green, "Machine is RUNNING");
         }
         ImGui::SetItemTooltip("Running when RMS > %.3f\n(noise from calibration x %.1f)",
-                              machines[i].baseline.running_rms_threshold,
-                              machines[i].config.running_threshold_multiplier);
+                              mach.baseline.running_rms_threshold,
+                              mach.config.running_threshold_multiplier);
 
         ImGui::SeparatorText("Machine's state and prediction");
 
@@ -331,8 +348,8 @@ void Predict::draw_config_table()
 
         ImGui::Text("Health index: %.2f", res.health_index_averaged);
         ImGui::SetItemTooltip("1.00 = healthy machine\nWarning at %.2f, alarm at %.2f",
-                              machines[i].config.warning_health_index,
-                              machines[i].config.alarm_health_index);
+                              mach.config.warning_health_index,
+                              mach.config.alarm_health_index);
 
         if (!res.start_prediction)
         {
@@ -344,7 +361,7 @@ void Predict::draw_config_table()
         draw_days_left("Alarm threshold", d.days_left_alarm);
         ImGui::SetItemTooltip("Estimate from the linear trend, not a guarantee");
 
-        draw_prediction_plot(machines[i]);
+        draw_prediction_plot(mach);
         break;
     }
 
@@ -352,13 +369,18 @@ void Predict::draw_config_table()
         break;
     }
 
-    // Content of the tab for machines[i]
-    if (machines[i].state != MachineState::PREDICTING ||
+    // settings of the selected machine
+    if (mach.state != MachineState::PREDICTING ||
         ImGui::CollapsingHeader("Settings"))
     {
-        give_machine_data(machines[i]);
+        give_machine_data(mach);
     }
+}
 
+// ********** ADDITIONAL OPTIONS **********
+
+void Predict::draw_additional_options(Machine &mach)
+{
     // ********** RESTART THE LEARNING PROCESS **********
 
     ImGui::Spacing();
@@ -368,7 +390,7 @@ void Predict::draw_config_table()
 
     if (ImGui::Button("Relearn"))
     {
-        if (machines[i].state != MachineState::PREDICTING)
+        if (mach.state != MachineState::PREDICTING)
         {
             draw_error("There is nothing to relearn, finish the learning first...");
         }
@@ -382,14 +404,14 @@ void Predict::draw_config_table()
     if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
 
-        ImGui::Text("Relearn machine ID%s?", machines[i].config.machine_ID.c_str());
+        ImGui::Text("Relearn machine ID%s?", mach.config.machine_ID.c_str());
         ImGui::Text("All learning data will be lost...");
         ImGui::Spacing();
 
         if (ImGui::Button("Yes"))
         {
-            relearn_machine(machines[i]);
-            draw_info(("Machine ID" + machines[i].config.machine_ID +
+            relearn_machine(mach);
+            draw_info(("Machine ID" + mach.config.machine_ID +
                        ": learning data cleared.\nStart the machine and press LEARNING.")
                           .c_str());
             ImGui::CloseCurrentPopup();
@@ -420,14 +442,14 @@ void Predict::draw_config_table()
     if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
 
-        ImGui::Text("Reset machine ID%s?", machines[i].config.machine_ID.c_str());
+        ImGui::Text("Reset machine ID%s?", mach.config.machine_ID.c_str());
         ImGui::Text("All calibration, learning and prediction data will be lost...");
         ImGui::Spacing();
 
         if (ImGui::Button("Yes"))
         {
-            reset_machine(machines[i]);
-            draw_info(("Machine ID" + machines[i].config.machine_ID + " has been reset.").c_str());
+            reset_machine(mach);
+            draw_info(("Machine ID" + mach.config.machine_ID + " has been reset.").c_str());
             ImGui::CloseCurrentPopup();
         }
         ImGui::SameLine();
@@ -440,7 +462,7 @@ void Predict::draw_config_table()
 
     // ****************************************
 
-    // ********** SAVE MACHINES CONFIGURATION **********
+    // ********** SAVE MACHINE CONFIGURATION **********
 
     ImGui::SeparatorText("Save machines settings");
 
@@ -448,14 +470,14 @@ void Predict::draw_config_table()
 
     if (ImGui::Button("Save settings"))
     {
-        snprintf(profile_name, sizeof(profile_name), "ID%s", machines[i].config.machine_ID.c_str());
-        save_settings(machines[i], profile_name);
+        snprintf(profile_name, sizeof(profile_name), "ID%s", mach.config.machine_ID.c_str());
+        save_settings(mach, profile_name);
     }
-    ImGui::SetItemTooltip("Save settings of the machine ID%s into json file", machines[i].config.machine_ID.c_str());
+    ImGui::SetItemTooltip("Save settings of the machine ID%s into json file", mach.config.machine_ID.c_str());
 
     // ****************************************
 
-    // ********** LOAD MACHINES CONFIGURATION **********
+    // ********** LOAD MACHINE CONFIGURATION **********
 
     ImGui::SeparatorText("Load machine settings");
 
@@ -506,9 +528,9 @@ void Predict::draw_config_table()
         }
         else
         {
-            // get setting from profile which was clicked
+            // load the settings from the profile that was clicked
             // it is indicated by selected_profile
-            get_settings(machines[i], saved_profiles[selected_profile]);
+            get_settings(mach, saved_profiles[selected_profile]);
         }
     }
     ImGui::SetItemTooltip("Loads the settings from the list into the currently chosen machine");
@@ -516,124 +538,6 @@ void Predict::draw_config_table()
     ImGui::EndChild();
 }
 
-// ----------------- FUNCTIONS -----------------
-
-// ********** RESET MACHINE **********
-
-// Clear the settings and results of calibration, learning and prediction
-void Predict::reset_machine(Machine &mach)
-{
-    MachineConfig &cfg = mach.config;
-
-    cfg.min_noise_calibration_samples = 5;
-    cfg.running_threshold_multiplier = 3.0;
-    cfg.min_learning_measurements = 30;
-    cfg.min_learning_time_h = 1.0;
-    cfg.health_index_averaging_count = 5;
-    cfg.warning_health_index = 1.5;
-    cfg.alarm_health_index = 2.5;
-    cfg.slope_time_measurement_h = 24.0;
-    cfg.history_point_interval_min = 60.0;
-    cfg.max_temperature = 40.0;
-
-    mach.baseline = BaseLineStats{};
-    mach.monitoring = MonitoringResult{};
-    mach.state = MachineState::IDLE;
-    mach.days = PredictionResult{};
-}
-
-// ********** RE-LEARN **********
-
-// Clear the results of learning and prediction, keep the calibration settings
-void Predict::relearn_machine(Machine &mach)
-{
-    BaseLineStats &base = mach.baseline;
-
-    base.healthy_rms.reset();
-    base.healthy_crest.reset();
-    base.healthy_kurt.reset();
-    base.healthy_rms_mean = 0.0;
-    base.healthy_crest_mean = 0.0;
-    base.healthy_kurt_mean = 0.0;
-    base.start_learning = false;
-    base.learning_finished = false;
-
-    mach.monitoring = MonitoringResult{};
-    mach.days = PredictionResult{};
-    mach.state = MachineState::LEARNING;
-}
-
-// ********** DRAW ERROR POPUP **********
-
-// msg != nullptr -> report a new error
-// msg == nullptr -> just draw the popup (call once per frame)
-// new error replaces the older one
-void Predict::draw_error(const char *msg)
-{
-    static std::string error_msg; // remembered between calls
-    static bool pending = false;
-
-    if (msg != nullptr)
-    {
-        error_msg = msg;
-        pending = true;
-        return;
-    }
-
-    if (pending)
-    {
-        ImGui::OpenPopup("Error");
-        pending = false;
-    }
-
-    if (ImGui::BeginPopupModal("Error", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::TextColored(ImVec4_red, "%s", error_msg.c_str());
-        ImGui::Spacing();
-
-        if (ImGui::Button("OK"))
-        {
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
-}
-
-// ********** DRAW INFO POPUP **********
-
-// msg != nullptr -> report a new info pooup
-// msg == nullptr -> just draw the popup (call once per frame)
-// new info popup replaces the older one
-void Predict::draw_info(const char *msg)
-{
-    static std::string info_msg; // remembered between calls
-    static bool pending = false;
-
-    if (msg != nullptr)
-    {
-        info_msg = msg;
-        pending = true;
-        return;
-    }
-
-    if (pending)
-    {
-        ImGui::OpenPopup("Info");
-        pending = false;
-    }
-
-    if (ImGui::BeginPopupModal("Info", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::Text("%s", info_msg.c_str());
-        ImGui::Spacing();
-
-        if (ImGui::Button("OK"))
-        {
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
-}
 
 // ********** DRAW DAYS LEFT **********
 
@@ -708,100 +612,4 @@ static void draw_tab_dot_vib(Machine &mach)
     default:
         break;
     }
-}
-
-// ********** ADD MACHINE **********
-
-// adds machine to the machines vector
-void Predict::add_machine()
-{
-    Machine new_machine; // default settings
-
-    // before adding new machine this for loop searches if theres is a
-    // blank spot and if so it gives this blank spot number to the new machine
-
-    // for example lets we have machines: 1, 2, 3, 5, 6
-    // so another machines will be assigned number 4 instead of 7
-    if ((int)machines.size() < max_number_of_machines)
-    {
-        int id = -1;
-        for (int option = 1; option <= max_number_of_machines; option++)
-        {
-            bool used = false;
-
-            for (const Machine &m : machines)
-            {
-                if (m.config.machine_ID == std::to_string(option))
-                {
-                    used = true;
-                    break;
-                }
-            }
-            if (!used)
-            {
-                id = option;
-                break;
-            }
-        }
-
-        new_machine.config.machine_ID = std::to_string(id);
-
-        char topic[32];
-        snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
-        new_machine.config.vib_machine_topic = topic;
-
-        snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
-        new_machine.config.temp_machine_topic = topic;
-
-        machines.push_back(new_machine);
-    }
-    else
-    {
-        draw_error("You reached maximum number of machines");
-    }
-}
-
-// ********** REMOVE MACHINE **********
-
-// returns false if the machine can't be removed
-// returns true if it was removed successfully
-bool Predict::remove_machine(int clicked_machine)
-{
-    if (machines.size() <= 1)
-    {
-        draw_error("At least one machine must stay...");
-        return false;
-    }
-
-    machines.erase(machines.begin() + clicked_machine);
-
-    // selected machine was after the removed one -> it moved one place up
-
-    /* EXAMPLE
-
-    Let's say we have 4 people in the queue
-    1. a
-    2. b -> to be removed
-    3. c
-    4. d -> selected
-
-    so...
-
-    d was at the fourth spot and after the removal of b it is at the third spot
-
-    that's why we need to manually change the selected number
-
-    */
-    if (selected_machine > clicked_machine)
-    {
-        selected_machine--;
-    }
-
-    // machine was the last one -> select the last one
-    if (selected_machine >= (int)machines.size())
-    {
-        selected_machine = (int)machines.size() - 1;
-    }
-
-    return true;
 }

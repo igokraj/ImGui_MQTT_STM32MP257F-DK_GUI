@@ -193,12 +193,15 @@ int main(int, char **)
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.080f, H * 0.105f), ImGuiCond_Always);
         ImGui::Begin("Shutdown, save", NULL, ImGuiWindowFlags_NoMove);
+
         pow.poweroff();
 
         if (ImGui::Button("Save"))
         {
             pred.save_program_data(true);
         }
+        ImGui::SetItemTooltip("Saves app data manually\nNote that machines in CALIBRATION or LEARNING phase will be returned to IDLE");
+
 
         ImGui::End();
 

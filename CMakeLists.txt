@@ -27,14 +27,18 @@ add_executable(app
     src/additions/poweroff.cpp
     src/mqtt/mosquitto_client.cpp
     src/mqtt/mosquitto_logs.cpp
-    src/prediction/vibration_states.cpp
-    src/prediction/vibration_settings.cpp
-    src/prediction/vibration_process_mqtt_msg.cpp
-    src/prediction/vibration_calibration.cpp
-    src/prediction/vibration_learning.cpp
-    src/prediction/vibration_monitor.cpp
-    src/prediction/process_temperature.cpp
-    src/app_data/save_program_data.cpp
+    src/prediction/states/vibration_states.cpp
+    src/prediction/controls/machine_list_controls.cpp
+    src/prediction/gui/vibration_settings.cpp
+    src/prediction/gui/popups.cpp
+    src/prediction/gui/prediction_plot.cpp
+    src/prediction/process_mqtt_msg.cpp
+    src/prediction/states/vibration_calibration.cpp
+    src/prediction/states/vibration_learning.cpp
+    src/prediction/states/vibration_monitor.cpp
+    src/temperature/process_temperature.cpp
+    src/app_data/program_data.cpp
+    src/app_data/settings_profiles.cpp
 )
 target_include_directories(app PRIVATE 
 
