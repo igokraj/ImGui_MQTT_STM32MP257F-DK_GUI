@@ -53,6 +53,9 @@ public:
     // Settings edited by the user
     void give_machine_data(Machine &mach);
     void draw_config_table();
+    void draw_machine_list(); // left part of the vibration window: list of machines
+    void draw_machine_details(Machine &mach); // right part of the vibration window: machine details
+    void draw_additional_options(Machine &mach); // bottom part of the vibration window with additional options
     void draw_temp_table(); // temperature window: list of machines + plot
 
     // Receive message from the vibration sensor
