@@ -22,6 +22,25 @@ static const char *state_to_text(MachineState state)
     return "IDLE";
 }
 
+
+// MachineConfig to json (settings only, without ID and topics)
+static nlohmann::ordered_json config_to_json(const MachineConfig &cfg)
+{
+    nlohmann::ordered_json json;
+    json["min_noise_calibration_samples"] = cfg.min_noise_calibration_samples;
+    json["running_threshold_multiplier"] = cfg.running_threshold_multiplier;
+    json["min_learning_measurements"] = cfg.min_learning_measurements;
+    json["min_learning_time_h"] = cfg.min_learning_time_h;
+    json["health_index_averaging_count"] = cfg.health_index_averaging_count;
+    json["warning_health_index"] = cfg.warning_health_index;
+    json["alarm_health_index"] = cfg.alarm_health_index;
+    json["slope_time_measurement_h"] = cfg.slope_time_measurement_h;
+    json["history_point_interval_min"] = cfg.history_point_interval_min;
+    json["max_temperature"] = cfg.max_temperature;
+
+    return json;
+}
+
 // ************* SAVE ALL ***************
 
 // save all program data into one json file
@@ -54,16 +73,7 @@ void Predict::save_program_data(bool manual)
             m["state"] = state_to_text(mach.state);
 
             // settings in section "config"
-            m["config"]["min_noise_calibration_samples"] = mach.config.min_noise_calibration_samples;
-            m["config"]["running_threshold_multiplier"] = mach.config.running_threshold_multiplier;
-            m["config"]["min_learning_measurements"] = mach.config.min_learning_measurements;
-            m["config"]["min_learning_time_h"] = mach.config.min_learning_time_h;
-            m["config"]["health_index_averaging_count"] = mach.config.health_index_averaging_count;
-            m["config"]["warning_health_index"] = mach.config.warning_health_index;
-            m["config"]["alarm_health_index"] = mach.config.alarm_health_index;
-            m["config"]["slope_time_measurement_h"] = mach.config.slope_time_measurement_h;
-            m["config"]["history_point_interval_min"] = mach.config.history_point_interval_min;
-            m["config"]["max_temperature"] = mach.config.max_temperature;
+            m["config"] = config_to_json(mach.config);
 
             // results of calibration and learning in section "baseline"
             m["baseline"]["running_rms_threshold"] = mach.baseline.running_rms_threshold;
@@ -300,18 +310,8 @@ void Predict::save_settings(Machine &mach, const std::string &name)
 
     nlohmann::ordered_json json;
 
+    json = config_to_json(cfg);
     json["name"] = name;
-
-    json["min_noise_calibration_samples"] = cfg.min_noise_calibration_samples;
-    json["running_threshold_multiplier"] = cfg.running_threshold_multiplier;
-    json["min_learning_measurements"] = cfg.min_learning_measurements;
-    json["min_learning_time_h"] = cfg.min_learning_time_h;
-    json["health_index_averaging_count"] = cfg.health_index_averaging_count;
-    json["warning_health_index"] = cfg.warning_health_index;
-    json["alarm_health_index"] = cfg.alarm_health_index;
-    json["slope_time_measurement_h"] = cfg.slope_time_measurement_h;
-    json["history_point_interval_min"] = cfg.history_point_interval_min;
-    json["max_temperature"] = cfg.max_temperature;
 
     std::filesystem::path path = settings_dir / (name + ".json");
 
