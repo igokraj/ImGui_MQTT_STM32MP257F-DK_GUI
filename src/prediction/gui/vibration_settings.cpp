@@ -1,6 +1,5 @@
 #include "vibration_prediction.h"
 #include "imgui.h"
-#include "implot.h"
 #include "colors/colors.h"
 #include "nlohmann/json.hpp"
 #include <fstream>
@@ -109,167 +108,6 @@ void Predict::give_machine_data(Machine &mach)
         cfg.history_point_interval_min = 1.0;
 }
 
-// ********** ADDITIONAL OPTIONS **********
-
-void Predict::draw_additional_options(Machine &mach)
-{
-    // ********** RESTART THE LEARNING PROCESS **********
-
-    ImGui::Spacing();
-    ImGui::SeparatorText("Relearn system");
-
-    const char *popup_relearn = "Confirm relearn";
-
-    if (ImGui::Button("Relearn"))
-    {
-        if (mach.state != MachineState::PREDICTING)
-        {
-            draw_error("There is nothing to relearn, finish the learning first...");
-        }
-        else
-        {
-            ImGui::OpenPopup(popup_relearn);
-        }
-    }
-    ImGui::SetItemTooltip("Keep the calibration data, repeat the learning phase");
-
-    if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-
-        ImGui::Text("Relearn machine ID%s?", mach.config.machine_ID.c_str());
-        ImGui::Text("All learning data will be lost...");
-        ImGui::Spacing();
-
-        if (ImGui::Button("Yes"))
-        {
-            relearn_machine(mach);
-            draw_info(("Machine ID" + mach.config.machine_ID +
-                       ": learning data cleared.\nStart the machine and press LEARNING.")
-                          .c_str());
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
-        {
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
-
-    // ****************************************
-
-    // ********** RESTART THE WHOLE PROCESS **********
-
-    ImGui::Spacing();
-    ImGui::SeparatorText("Restart system");
-
-    const char *popup_reset = "Confirm restart";
-
-    if (ImGui::Button("RESET"))
-    {
-        ImGui::OpenPopup(popup_reset);
-    }
-    ImGui::SetItemTooltip("Clears: calibration, learning and settings");
-
-    if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-
-        ImGui::Text("Reset machine ID%s?", mach.config.machine_ID.c_str());
-        ImGui::Text("All calibration, learning and prediction data will be lost...");
-        ImGui::Spacing();
-
-        if (ImGui::Button("Yes"))
-        {
-            reset_machine(mach);
-            draw_info(("Machine ID" + mach.config.machine_ID + " has been reset.").c_str());
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel"))
-        {
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
-
-    // ****************************************
-
-    // ********** SAVE MACHINE CONFIGURATION **********
-
-    ImGui::SeparatorText("Save machines settings");
-
-    char profile_name[64] = "";
-
-    if (ImGui::Button("Save settings"))
-    {
-        snprintf(profile_name, sizeof(profile_name), "ID%s", mach.config.machine_ID.c_str());
-        save_settings(mach, profile_name);
-    }
-    ImGui::SetItemTooltip("Save settings of the machine ID%s into json file", mach.config.machine_ID.c_str());
-
-    // ****************************************
-
-    // ********** LOAD MACHINE CONFIGURATION **********
-
-    ImGui::SeparatorText("Load machine settings");
-
-    // list of available settings
-    const char *preview = "Select profile";
-    if (selected_profile >= 0)
-    {
-        preview = saved_profiles[selected_profile].c_str();
-    }
-
-    if (ImGui::BeginCombo("Available settings", preview))
-    {
-        for (int p = 0; p < (int)saved_profiles.size(); p++)
-        {
-            // unique ID for every X button
-            if (ImGui::Button(("X##profile" + std::to_string(p)).c_str()))
-            {
-                delete_settings(saved_profiles[p], p);
-                break; // the list has changed -> stop drawing it in this frame
-            }
-            ImGui::SetItemTooltip("Removes the profile %s", saved_profiles[p].c_str());
-
-            ImGui::SameLine();
-            if (ImGui::Selectable(saved_profiles[p].c_str(), selected_profile == p))
-            {
-                selected_profile = p; // remember which profile was clicked
-            }
-
-            // preview of the profile values on hover
-            if (ImGui::BeginItemTooltip())
-            {
-                std::ifstream f(settings_dir / (saved_profiles[p] + ".json"));
-                std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-
-                ImGui::TextUnformatted(text.c_str());
-                ImGui::EndTooltip();
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::SameLine();
-
-    if (ImGui::Button("Load"))
-    {
-        if (selected_profile < 0)
-        {
-            draw_error("Select a profile first...");
-        }
-        else
-        {
-            // load the settings from the profile that was clicked
-            // it is indicated by selected_profile
-            get_settings(mach, saved_profiles[selected_profile]);
-        }
-    }
-    ImGui::SetItemTooltip("Loads the settings from the list into the currently chosen machine");
-
-    ImGui::EndChild();
-}
-
 // ********** MACHINE LIST **********
 
 void Predict::draw_machine_list()
@@ -284,7 +122,7 @@ void Predict::draw_machine_list()
     // drag and drop of the rows
     int dragged_row = -1; // row held by the mouse
     int hovered_row = -1; // row under the mouse
-
+    
     for (int i = 0; i < (int)machines.size(); i++)
     {
         // each machine has a button to remove it (the popup is drawn once, after the loop)
@@ -298,11 +136,11 @@ void Predict::draw_machine_list()
         ImGui::SetItemTooltip("Removes this machine");
 
         ImGui::SameLine();
-
+        
         // !!! After removing a machine, the other machines keep their IDs (they are not renumbered)
         char label[32];
         snprintf(label, sizeof(label), "Machine ID%s    ", machines[i].config.machine_ID.c_str()); // spaces = room for the dot
-
+        
         // row as high as the X button -> rows touch each other without gaps
         // (with gaps, the mouse between rows hovers nothing and dragging jumps to the top)
         if (ImGui::Selectable(label, selected_machine == i, 0, ImVec2(0.0f, ImGui::GetFrameHeight())))
@@ -324,7 +162,7 @@ void Predict::draw_machine_list()
 
         // dot at the right edge of the row, for every machine
         draw_tab_dot_vib(machines[i]);
-
+        
         ImGui::SetItemTooltip(
             "Black dot -> no info\nGreen dot -> NORMAL\nOrange dot -> WARNING\nRed dot -> ALARM");
     }
@@ -333,7 +171,7 @@ void Predict::draw_machine_list()
     if (dragged_row >= 0 && hovered_row >= 0 && hovered_row != dragged_row)
     {
         int n_next = dragged_row + (hovered_row < dragged_row ? -1 : 1);
-
+        
         std::swap(machines[dragged_row], machines[n_next]);
 
         // the selection follows the moved machine
@@ -539,77 +377,167 @@ void Predict::draw_machine_details(Machine &mach)
     }
 }
 
-// ********** DRAW ERROR POPUP **********
+// ********** ADDITIONAL OPTIONS **********
 
-// msg != nullptr -> report a new error
-// msg == nullptr -> just draw the popup (call once per frame)
-// new error replaces the older one
-void Predict::draw_error(const char *msg)
+void Predict::draw_additional_options(Machine &mach)
 {
-    static std::string error_msg; // remembered between calls
-    static bool pending = false;
+    // ********** RESTART THE LEARNING PROCESS **********
 
-    if (msg != nullptr)
+    ImGui::Spacing();
+    ImGui::SeparatorText("Relearn system");
+
+    const char *popup_relearn = "Confirm relearn";
+
+    if (ImGui::Button("Relearn"))
     {
-        error_msg = msg;
-        pending = true;
-        return;
+        if (mach.state != MachineState::PREDICTING)
+        {
+            draw_error("There is nothing to relearn, finish the learning first...");
+        }
+        else
+        {
+            ImGui::OpenPopup(popup_relearn);
+        }
     }
+    ImGui::SetItemTooltip("Keep the calibration data, repeat the learning phase");
 
-    if (pending)
+    if (ImGui::BeginPopupModal(popup_relearn, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::OpenPopup("Error");
-        pending = false;
-    }
 
-    if (ImGui::BeginPopupModal("Error", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::TextColored(ImVec4_red, "%s", error_msg.c_str());
+        ImGui::Text("Relearn machine ID%s?", mach.config.machine_ID.c_str());
+        ImGui::Text("All learning data will be lost...");
         ImGui::Spacing();
 
-        if (ImGui::Button("OK"))
+        if (ImGui::Button("Yes"))
+        {
+            relearn_machine(mach);
+            draw_info(("Machine ID" + mach.config.machine_ID +
+                       ": learning data cleared.\nStart the machine and press LEARNING.")
+                          .c_str());
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel"))
         {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }
-}
 
-// ********** DRAW INFO POPUP **********
+    // ****************************************
 
-// msg != nullptr -> report a new info popup
-// msg == nullptr -> just draw the popup (call once per frame)
-// new info popup replaces the older one
-void Predict::draw_info(const char *msg)
-{
-    static std::string info_msg; // remembered between calls
-    static bool pending = false;
+    // ********** RESTART THE WHOLE PROCESS **********
 
-    if (msg != nullptr)
+    ImGui::Spacing();
+    ImGui::SeparatorText("Restart system");
+
+    const char *popup_reset = "Confirm restart";
+
+    if (ImGui::Button("RESET"))
     {
-        info_msg = msg;
-        pending = true;
-        return;
+        ImGui::OpenPopup(popup_reset);
     }
+    ImGui::SetItemTooltip("Clears: calibration, learning and settings");
 
-    if (pending)
+    if (ImGui::BeginPopupModal(popup_reset, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::OpenPopup("Info");
-        pending = false;
-    }
 
-    if (ImGui::BeginPopupModal("Info", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::Text("%s", info_msg.c_str());
+        ImGui::Text("Reset machine ID%s?", mach.config.machine_ID.c_str());
+        ImGui::Text("All calibration, learning and prediction data will be lost...");
         ImGui::Spacing();
 
-        if (ImGui::Button("OK"))
+        if (ImGui::Button("Yes"))
+        {
+            reset_machine(mach);
+            draw_info(("Machine ID" + mach.config.machine_ID + " has been reset.").c_str());
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel"))
         {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }
+
+    // ****************************************
+
+    // ********** SAVE MACHINE CONFIGURATION **********
+
+    ImGui::SeparatorText("Save machines settings");
+
+    char profile_name[64] = "";
+
+    if (ImGui::Button("Save settings"))
+    {
+        snprintf(profile_name, sizeof(profile_name), "ID%s", mach.config.machine_ID.c_str());
+        save_settings(mach, profile_name);
+    }
+    ImGui::SetItemTooltip("Save settings of the machine ID%s into json file", mach.config.machine_ID.c_str());
+
+    // ****************************************
+
+    // ********** LOAD MACHINE CONFIGURATION **********
+
+    ImGui::SeparatorText("Load machine settings");
+
+    // list of available settings
+    const char *preview = "Select profile";
+    if (selected_profile >= 0)
+    {
+        preview = saved_profiles[selected_profile].c_str();
+    }
+
+    if (ImGui::BeginCombo("Available settings", preview))
+    {
+        for (int p = 0; p < (int)saved_profiles.size(); p++)
+        {
+            // unique ID for every X button
+            if (ImGui::Button(("X##profile" + std::to_string(p)).c_str()))
+            {
+                delete_settings(saved_profiles[p], p);
+                break; // the list has changed -> stop drawing it in this frame
+            }
+            ImGui::SetItemTooltip("Removes the profile %s", saved_profiles[p].c_str());
+
+            ImGui::SameLine();
+            if (ImGui::Selectable(saved_profiles[p].c_str(), selected_profile == p))
+            {
+                selected_profile = p; // remember which profile was clicked
+            }
+
+            // preview of the profile values on hover
+            if (ImGui::BeginItemTooltip())
+            {
+                std::ifstream f(settings_dir / (saved_profiles[p] + ".json"));
+                std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+
+                ImGui::TextUnformatted(text.c_str());
+                ImGui::EndTooltip();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+
+    if (ImGui::Button("Load"))
+    {
+        if (selected_profile < 0)
+        {
+            draw_error("Select a profile first...");
+        }
+        else
+        {
+            // load the settings from the profile that was clicked
+            // it is indicated by selected_profile
+            get_settings(mach, saved_profiles[selected_profile]);
+        }
+    }
+    ImGui::SetItemTooltip("Loads the settings from the list into the currently chosen machine");
+
+    ImGui::EndChild();
 }
+
 
 // ********** DRAW DAYS LEFT **********
 
@@ -683,123 +611,5 @@ static void draw_tab_dot_vib(Machine &mach)
         break;
     default:
         break;
-    }
-}
-
-// ************* PREDICTION PLOT ***************
-
-void Predict::draw_prediction_plot(Machine &mach)
-{
-    MachineConfig &cfg = mach.config;
-    MonitoringResult &res = mach.monitoring;
-
-    // fit both axes once when the first data appears (default view is the year 1970)
-    if (!res.plot_fitted && res.health_index_history.size() >= 2)
-    {
-        ImPlot::SetNextAxesToFit();
-        res.plot_fitted = true;
-    }
-
-    if (ImPlot::BeginPlot("Prediction"))
-    {
-
-        // draw threshold lines (alarm and warning)
-        ImPlot::SetupAxes("Time", "Health index");
-
-        // used to avoid displaying the year 1970 on the X time axis
-        if (res.health_index_history.size() < 2)
-        {
-            double real_now_s = std::chrono::duration<double>(
-                                    std::chrono::system_clock::now().time_since_epoch())
-                                    .count();
-
-            // no history yet so show the last 5 minutes up to now
-            ImPlot::SetupAxisLimits(ImAxis_X1, real_now_s - 300.0, real_now_s, ImPlotCond_Always);
-        }
-
-        // added constraint here, so that the health_index values
-        // on the Y axis do not grow when the plot is zoomed out
-        double max_y = mach.config.alarm_health_index * 4;
-        ImPlot::SetupAxisLimitsConstraints(ImAxis_Y1, 0.0, max_y);
-
-        // X axis shows real clock time
-        ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Time);
-        ImPlot::GetStyle().UseLocalTime = true;
-        ImPlot::GetStyle().Use24HourClock = true;
-
-        ImPlotSpec threshold_spec;
-        threshold_spec.Flags = ImPlotInfLinesFlags_Horizontal;
-
-        threshold_spec.LineColor = ImVec4_orange;
-        ImPlot::PlotInfLines("WARNING", &cfg.warning_health_index, 1, threshold_spec);
-
-        threshold_spec.LineColor = ImVec4_red;
-        ImPlot::PlotInfLines("ALARM", &cfg.alarm_health_index, 1, threshold_spec);
-
-        if (res.health_index_history.size() >= 2)
-        {
-            // offset = real time now - steady time now
-            // steady time + offset -> real time (unix seconds)
-            // real time with fractions of a second
-            double real_now_s = std::chrono::duration<double>(
-                                    std::chrono::system_clock::now().time_since_epoch())
-                                    .count();
-            double offset = real_now_s - get_time_s();
-
-            // first point of the history in real time
-            double t0 = res.health_index_history.front().time_s + offset;
-
-            std::vector<double> xs, ys;
-
-            for (const HealthIndexPoint &p : res.health_index_history)
-            {
-                xs.push_back(p.time_s + offset); // real time for the time axis
-                ys.push_back(p.health_index);
-            }
-
-            ImPlot::PlotScatter("History", xs.data(), ys.data(), (int)xs.size());
-
-            if (res.start_prediction)
-            {
-                // a -> health index growth per hour, so the line is calculated
-                // in hours from the first point, like in linear_regression
-                double a = res.health_index_growth;
-
-                double mean_x = 0.0, mean_y = 0.0;
-
-                for (size_t k = 0; k < xs.size(); k++)
-                {
-                    mean_x += (xs[k] - t0) / 3600.0; // real time -> hours from the first point
-                    mean_y += ys[k];
-                }
-
-                mean_x /= xs.size();
-                mean_y /= ys.size();
-
-                // y = ax + b
-                double b = mean_y - a * mean_x;
-
-                // end of the line at the alarm threshold
-                double x_end = (xs.back() - t0) / 3600.0;
-                if (a > 0.0)
-                {
-                    x_end = (cfg.alarm_health_index - b) / a;
-                }
-
-                // hours -> real time for the time axis
-                double line_x[2] = {t0, t0 + x_end * 3600.0};
-
-                // y = a * 0 + b = b -> beginning
-                double line_y[2] = {b, a * x_end + b};
-
-                // draw trend line
-                ImPlotSpec trend_spec;
-
-                trend_spec.LineColor = ImVec4_green;
-                ImPlot::PlotLine("Trend", line_x, line_y, 2, trend_spec);
-            }
-        }
-
-        ImPlot::EndPlot();
     }
 }
