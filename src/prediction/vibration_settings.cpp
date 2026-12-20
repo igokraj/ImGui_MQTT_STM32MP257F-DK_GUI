@@ -6,7 +6,7 @@
 #include <fstream>
 #include <string>
 
-// functions definitions
+// function declarations
 static void draw_days_left(const char *label, double days);
 static void draw_status_diode(ImU32 colour);
 static void draw_tab_dot_vib(Machine &mach);
@@ -34,8 +34,6 @@ void Predict::draw_config_table()
 
     draw_additional_options(mach);
 }
-
-// ----------------- FUNCTIONS -----------------
 
 // ********** MACHINE SETTINGS **********
 
@@ -196,7 +194,7 @@ void Predict::draw_additional_options(Machine &mach)
 
     // ****************************************
 
-    // ********** SAVE MACHINES CONFIGURATION **********
+    // ********** SAVE MACHINE CONFIGURATION **********
 
     ImGui::SeparatorText("Save machines settings");
 
@@ -211,7 +209,7 @@ void Predict::draw_additional_options(Machine &mach)
 
     // ****************************************
 
-    // ********** LOAD MACHINES CONFIGURATION **********
+    // ********** LOAD MACHINE CONFIGURATION **********
 
     ImGui::SeparatorText("Load machine settings");
 
@@ -262,7 +260,7 @@ void Predict::draw_additional_options(Machine &mach)
         }
         else
         {
-            // get setting from profile which was clicked
+            // load the settings from the profile that was clicked
             // it is indicated by selected_profile
             get_settings(mach, saved_profiles[selected_profile]);
         }
@@ -292,7 +290,7 @@ void Predict::draw_machine_list()
         // each machine has a button to remove it (the popup is drawn once, after the loop)
         if (ImGui::Button(("X##" + std::to_string(i)).c_str()))
         {
-            // this variable is obligatory in this case because
+            // this variable is needed in this case because
             // the popup window with the confirmation is outside the for loop
             machine_to_remove = i; // remember which machine has been clicked
             ImGui::OpenPopup(popup_remove);
@@ -533,7 +531,7 @@ void Predict::draw_machine_details(Machine &mach)
         break;
     }
 
-    // Content of the tab for mach
+    // settings of the selected machine
     if (mach.state != MachineState::PREDICTING ||
         ImGui::CollapsingHeader("Settings"))
     {
@@ -579,7 +577,7 @@ void Predict::draw_error(const char *msg)
 
 // ********** DRAW INFO POPUP **********
 
-// msg != nullptr -> report a new info pooup
+// msg != nullptr -> report a new info popup
 // msg == nullptr -> just draw the popup (call once per frame)
 // new info popup replaces the older one
 void Predict::draw_info(const char *msg)

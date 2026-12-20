@@ -63,7 +63,7 @@ void Predict::delete_settings(const std::string &name, int position)
         saved_profiles.erase(saved_profiles.begin() + position);
 
    
-        // fix the chosen profile (explanation belowe)
+        // fix the chosen profile (explanation below)
         if (selected_profile == position)
         {
             selected_profile = -1; // the chosen profile was removed
@@ -101,7 +101,7 @@ void Predict::delete_settings(const std::string &name, int position)
 
 // ********** GET MACHINE SETTINGS FROM FILE **********
 
-// get user settings from json file (for example to put it into another machine settings)
+// get user settings from json file (for example to put them into the settings of another machine)
 void Predict::get_settings(Machine &mach, const std::string &name)
 {
 

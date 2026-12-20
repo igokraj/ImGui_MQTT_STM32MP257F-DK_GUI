@@ -9,11 +9,11 @@ void Predict::add_machine()
 {
     Machine new_machine; // default settings
 
-    // before adding new machine this for loop searches if theres is a
-    // blank spot and if so it gives this blank spot number to the new machine
+    // before adding a new machine, this for loop searches for a free number
+    // and if there is one, it gives this number to the new machine
 
-    // for example lets we have machines: 1, 2, 3, 5, 6
-    // so another machines will be assigned number 4 instead of 7
+    // for example, let's say we have machines: 1, 2, 3, 5, 6
+    // so the new machine will get number 4 instead of 7
     if ((int)machines.size() < max_number_of_machines)
     {
         int id = -1;

@@ -7,10 +7,10 @@
 #include <ctime>
 #include "colors/colors.h"
 
-// functions definitions
+// function declarations
 static void draw_tab_dot_temp(Machine &mach);
 
-// ************* MACHINES TABS ***************
+// ************* TEMPERATURE WINDOW ***************
 
 void Predict::draw_temp_table()
 {

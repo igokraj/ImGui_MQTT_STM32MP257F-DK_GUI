@@ -120,7 +120,7 @@ void Predict::load_program_data()
         {
             if (entry.path().extension() == ".json")
             {
-                // stem returns IDx in IDx.json file as string
+                // stem() returns "IDx" from the "IDx.json" file name
                 saved_profiles.push_back(entry.path().stem().string());
             }
         }

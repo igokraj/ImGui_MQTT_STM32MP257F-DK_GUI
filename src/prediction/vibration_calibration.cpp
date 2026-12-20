@@ -5,7 +5,7 @@
 
 // ************* START CALIBRATION ***************
 
-// function called by user by pressing the button
+// called when the user presses the button
 void Predict::start_calibration(Machine &mach)
 {
     mach.baseline.standstill_rms.reset();
