@@ -129,11 +129,14 @@ public:
     // Load all the app data
     void load_program_data();
 
-    // convert state into string
-    const char* state_to_text(MachineState state);
+    // convert state and health status into string
+    const char* state_to_string(MachineState state);
+    const char* health_status_to_string(HealthStatus status);
 
-    // add a log to the .txt file after the state of the machine has changed
+    // add a log to the .txt file after the state or health status 
+    // of the machine has changed
     void add_state_log(Machine &mach);
+    void add_health_status_log(Machine &mach);
 
 private:
     // MQTT client (to read the subscribed topics)
