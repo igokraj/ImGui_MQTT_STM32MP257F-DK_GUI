@@ -44,6 +44,12 @@ public:
         {
             std::filesystem::create_directories(program_data_dir);
         }
+
+        // create a dir for the state logs .txt file
+        if (!std::filesystem::exists(state_logs_dir))
+        {
+            std::filesystem::create_directories(state_logs_dir);
+        }
     }
     ~Predict() = default;
 
@@ -122,7 +128,12 @@ public:
 
     // Load all the app data
     void load_program_data();
-    
+
+    // convert state into string
+    const char* state_to_text(MachineState state);
+
+    // add a log to the .txt file after the state of the machine has changed
+    void add_state_log(Machine &mach);
 
 private:
     // MQTT client (to read the subscribed topics)
@@ -147,6 +158,10 @@ private:
     // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path program_data_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "Program_data_dir";
+
+    // folder next to the program file (/proc/self/exe = link to the running program)
+    std::filesystem::path state_logs_dir =
+        std::filesystem::read_symlink("/proc/self/exe").parent_path() / "State_logs_dir";
 
     // max number of machines that can be handled by the program
     int max_number_of_machines = 15;

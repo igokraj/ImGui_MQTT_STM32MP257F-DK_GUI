@@ -6,7 +6,7 @@
 #include "mqtt/mosquitto_client.h"
 
 // state as text, so the file is readable and does not depend on the enum order
-static const char *state_to_text(MachineState state)
+const char* Predict::state_to_text(MachineState state)
 {
     switch (state)
     {
