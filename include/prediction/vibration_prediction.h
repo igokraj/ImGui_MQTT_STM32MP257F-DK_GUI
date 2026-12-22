@@ -28,9 +28,18 @@ public:
     Predict()
     {
 
+        // app starts with machine_count available machines
         for (int i = 0; i < machine_count; i++)
         {
             add_machine();
+        }
+
+        // add the available machine IDs for log filtration
+        IDs.push_back("All");
+        for (int i = 1; i <= max_number_of_machines; i++)
+        {
+            std::string ID = "ID" + std::to_string(i);
+            IDs.push_back(ID);
         }
 
         // create a dir for the machine settings files
@@ -171,6 +180,8 @@ private:
 
     // max number of machines that can be handled by the program
     int max_number_of_machines = 15;
+    // possible IDs (based on the max number of machines)
+    std::vector<std::string> IDs;
 
     // names of the profiles that have been saved to files
     std::vector<std::string> saved_profiles;
@@ -187,4 +198,5 @@ private:
 
     // file content loaded only once
     bool state_logs_loaded = false;
+    char filtrate_input[128] = "";
 };

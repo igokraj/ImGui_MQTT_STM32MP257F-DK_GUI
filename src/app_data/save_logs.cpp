@@ -6,9 +6,7 @@
 #include <ctime>
 #include <iostream>
 
-
-
-// returns current date + tiime
+// returns the current date + time
 static std::string return_date()
 {
     char date[256];
@@ -115,10 +113,33 @@ void Predict::display_machine_logs()
         return;
     }
 
+    // ********** FILTER LOGS **********
+
+    // number of the chosen ID in the list (0 = "All")
+    static int filter_id = 0;
+
+    // Combo needs a list of const char*
+    std::vector<const char *> items;
+
+    // this for loop converts the strings into chars
+    // the char format is needed for the Combo option
+    for (const std::string &id : IDs)
+    {
+        items.push_back(id.c_str());
+    }
+
+    // returns a number from 0 (which is "All") to the max number of machines
+    ImGui::Combo("Filter logs by ID", &filter_id, items.data(), (int)items.size());
+
+    // remember the chosen ID for filtering
+    // it sends IDx to filtrate_input, which is needed to look for a specific text
+    // in the logs
+    snprintf(filtrate_input, sizeof(filtrate_input), "%s", IDs[filter_id].c_str());
+
     // ********** CLEAR MACHINE LOGS POPUP **********
 
+    ImGui::Spacing();
     const char *popup_clear_logs = "Confirm clearing logs";
-
     if (ImGui::Button("Clear logs"))
     {
         ImGui::OpenPopup(popup_clear_logs);
@@ -165,9 +186,33 @@ void Predict::display_machine_logs()
 
     ImGui::Separator();
 
-    // display all lines of the .txt file
-    for (const std::string &line : state_logs)
+    // chosen filter as std::string
+    std::string filter = filtrate_input;
+
+    // display all lines of the .txt file (without filter)
+    if (filter.empty() || filter == "All")
     {
-        ImGui::TextUnformatted(line.c_str());
+        for (const std::string &line : state_logs)
+        {
+            ImGui::TextUnformatted(line.c_str());
+        }
+    }
+    else
+    {
+        // chosen ID to filter by: "ID1" -> "Machine: 1 |"
+
+        // !!! " |" is needed to cut out 10, 11 ... 15 if the input is ID1
+        // without it, all of them would be shown
+
+        // substr cuts out the first 2 chars ("ID")
+        std::string looked_for = "Machine: " + filter.substr(2) + " |";
+
+        for (const std::string &line : state_logs)
+        {
+            if (line.find(looked_for) != std::string::npos)
+            {
+                ImGui::TextUnformatted(line.c_str());
+            }
+        }
     }
 }
