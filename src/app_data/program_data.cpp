@@ -5,8 +5,8 @@
 #include <fstream>
 #include "mqtt/mosquitto_client.h"
 
-// state as text, so the file is readable and does not depend on the enum order
-static const char *state_to_text(MachineState state)
+// state as text
+const char* Predict::state_to_string(MachineState state)
 {
     switch (state)
     {
@@ -20,6 +20,23 @@ static const char *state_to_text(MachineState state)
         return "PREDICTING";
     }
     return "IDLE";
+}
+
+// health status as text
+const char* Predict::health_status_to_string(HealthStatus status)
+{
+    switch (status)
+    {
+    case HealthStatus::UNKNOWN:
+        return "UNKNOWN";
+    case HealthStatus::NORMAL:
+        return "NORMAL";
+    case HealthStatus::WARNING:
+        return "WARNING";
+    case HealthStatus::ALARM:
+        return "ALARM";
+    }
+    return "UNKNOWN";
 }
 
 
@@ -70,7 +87,7 @@ void Predict::save_program_data(bool manual)
             m["temp_machine_topic"] = mach.config.temp_machine_topic;
 
             // current state of the machine (IDLE / CALIBRATION / LEARNING / PREDICTING)
-            m["state"] = state_to_text(mach.state);
+            m["state"] = state_to_string(mach.state);
 
             // settings in section "config"
             m["config"] = config_to_json(mach.config);

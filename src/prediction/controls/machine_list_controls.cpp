@@ -120,6 +120,9 @@ void Predict::reset_machine(Machine &mach)
     mach.monitoring = MonitoringResult{};
     mach.state = MachineState::IDLE;
     mach.days = PredictionResult{};
+
+    // log
+    add_state_log(mach);
 }
 
 // ********** RE-LEARN **********
@@ -141,4 +144,7 @@ void Predict::relearn_machine(Machine &mach)
     mach.monitoring = MonitoringResult{};
     mach.days = PredictionResult{};
     mach.state = MachineState::LEARNING;
+
+    // log
+    add_state_log(mach);
 }

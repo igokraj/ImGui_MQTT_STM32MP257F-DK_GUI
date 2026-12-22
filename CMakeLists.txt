@@ -39,6 +39,7 @@ add_executable(app
     src/temperature/process_temperature.cpp
     src/app_data/program_data.cpp
     src/app_data/settings_profiles.cpp
+    src/app_data/save_logs.cpp
 )
 target_include_directories(app PRIVATE 
 

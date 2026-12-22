@@ -5,6 +5,9 @@
 void Predict::process_vib_sample(Machine &mach)
 {
 
+    // remember the old state of the machine
+    MachineState old_state = mach.state;
+
     switch (mach.state)
     {
     case MachineState::CALIBRATION:
@@ -33,6 +36,13 @@ void Predict::process_vib_sample(Machine &mach)
 
     default:
         break;
+    }
+
+    // check if the machine state has changed 
+    // if so, add this info to the file with logs
+    if (mach.state != old_state)
+    {
+        add_state_log(mach);
     }
 }
 

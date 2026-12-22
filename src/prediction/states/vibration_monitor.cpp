@@ -35,8 +35,17 @@ void Predict::monitor(Machine &mach)
         }
         res.health_index_averaged = sum / res.recent_health_index_values.size();
 
+        // remember the old status of the machine
+        HealthStatus old_health_status = res.health_status;
+
         // return state of the machine based on the value above
         res.health_status = give_machine_state(res.health_index_averaged, cfg);
+
+        // check if the state has changed
+        if (res.health_status != old_health_status)
+        {
+            add_health_status_log(mach);
+        }
 
         double now = get_time_s();
         // min -> s

@@ -28,9 +28,18 @@ public:
     Predict()
     {
 
+        // app starts with machine_count available machines
         for (int i = 0; i < machine_count; i++)
         {
             add_machine();
+        }
+
+        // add the available machine IDs for log filtration
+        IDs.push_back("All");
+        for (int i = 1; i <= max_number_of_machines; i++)
+        {
+            std::string ID = "ID" + std::to_string(i);
+            IDs.push_back(ID);
         }
 
         // create a dir for the machine settings files
@@ -43,6 +52,12 @@ public:
         if (!std::filesystem::exists(program_data_dir))
         {
             std::filesystem::create_directories(program_data_dir);
+        }
+
+        // create a dir for the state logs .txt file
+        if (!std::filesystem::exists(state_logs_dir))
+        {
+            std::filesystem::create_directories(state_logs_dir);
         }
     }
     ~Predict() = default;
@@ -122,7 +137,18 @@ public:
 
     // Load all the app data
     void load_program_data();
-    
+
+    // convert state and health status into string
+    const char* state_to_string(MachineState state);
+    const char* health_status_to_string(HealthStatus status);
+
+    // add a log to the .txt file after the state or health status 
+    // of the machine has changed
+    void add_state_log(Machine &mach);
+    void add_health_status_log(Machine &mach);
+
+    // display logs
+    void display_machine_logs();
 
 private:
     // MQTT client (to read the subscribed topics)
@@ -148,8 +174,14 @@ private:
     std::filesystem::path program_data_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "Program_data_dir";
 
+    // folder next to the program file (/proc/self/exe = link to the running program)
+    std::filesystem::path state_logs_dir =
+        std::filesystem::read_symlink("/proc/self/exe").parent_path() / "State_logs_dir";
+
     // max number of machines that can be handled by the program
     int max_number_of_machines = 15;
+    // possible IDs (based on the max number of machines)
+    std::vector<std::string> IDs;
 
     // names of the profiles that have been saved to files
     std::vector<std::string> saved_profiles;
@@ -160,4 +192,11 @@ private:
 
     // flag which makes sure that the data is loaded only once
     bool app_data_loaded = false;
+
+    // lines of the log file kept in memory
+    std::vector<std::string> state_logs;
+
+    // file content loaded only once
+    bool state_logs_loaded = false;
+    char filtrate_input[128] = "";
 };

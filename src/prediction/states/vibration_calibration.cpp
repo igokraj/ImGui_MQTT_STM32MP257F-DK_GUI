@@ -15,6 +15,9 @@ void Predict::start_calibration(Machine &mach)
     mach.baseline.learning_finished = false;
     mach.baseline.start_learning = false;
     mach.state = MachineState::CALIBRATION;
+
+    // log
+    add_state_log(mach);
 }
 
 // ************* CALIBRATION ***************
