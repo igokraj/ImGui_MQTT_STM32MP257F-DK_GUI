@@ -6,6 +6,18 @@
 #include <ctime>
 #include <iostream>
 
+
+
+// returns current date + tiime
+static std::string return_date()
+{
+    char date[256];
+    auto now = std::chrono::system_clock::now();
+    auto in_time_t = std::chrono::system_clock::to_time_t(now);
+    std::strftime(date, sizeof(date), "%d.%m.%Y %H:%M:%S", std::localtime(&in_time_t));
+    return date;
+}
+
 // called after the state of the machine has changed
 // it handles IDLE, CALIBRATION, LEARNING, PREDICTING states
 void Predict::add_state_log(Machine &mach)
@@ -14,17 +26,11 @@ void Predict::add_state_log(Machine &mach)
     // path to the file
     std::filesystem::path path = state_logs_dir / ("StateLogs.txt");
 
-    // get current time
-    char date[256];
-    auto now = std::chrono::system_clock::now();
-    auto in_time_t = std::chrono::system_clock::to_time_t(now);
-    std::strftime(date, sizeof(date), "%d.%m.%Y %H:%M:%S", std::localtime(&in_time_t));
-
     // make log msg
     char log[512];
     snprintf(log, sizeof(log), "Machine: %s | Time: %s | New state: %s",
              mach.config.machine_ID.c_str(),
-             date,
+             return_date().c_str(),
              state_to_string(mach.state));
     state_logs.push_back(log);
 
@@ -55,17 +61,11 @@ void Predict::add_health_status_log(Machine &mach)
     // path to the file
     std::filesystem::path path = state_logs_dir / ("StateLogs.txt");
 
-    // get current time
-    char date[256];
-    auto now = std::chrono::system_clock::now();
-    auto in_time_t = std::chrono::system_clock::to_time_t(now);
-    std::strftime(date, sizeof(date), "%d.%m.%Y %H:%M:%S", std::localtime(&in_time_t));
-
     // make log msg
     char log[512];
     snprintf(log, sizeof(log), "Machine: %s | Time: %s | New health status: %s",
              mach.config.machine_ID.c_str(),
-             date,
+             return_date().c_str(),
              health_status_to_string(mach.monitoring.health_status));
     state_logs.push_back(log);
 
@@ -133,14 +133,9 @@ void Predict::display_machine_logs()
 
         if (ImGui::Button("Yes"))
         {
-            // get current time
-            char date[32];
-            auto now = std::chrono::system_clock::now();
-            auto in_time_t = std::chrono::system_clock::to_time_t(now);
-            std::strftime(date, sizeof(date), "%d.%m.%Y %H:%M:%S", std::localtime(&in_time_t));
 
             char log_clear_msg[64];
-            snprintf(log_clear_msg, sizeof(log_clear_msg), "Machine logs cleared at %s", date);
+            snprintf(log_clear_msg, sizeof(log_clear_msg), "Machine logs cleared at %s", return_date().c_str());
 
             // trunc -> remove the old content of the file
             std::ofstream file(path, std::ios::trunc);
