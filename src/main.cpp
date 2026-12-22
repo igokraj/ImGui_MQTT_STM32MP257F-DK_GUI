@@ -145,6 +145,7 @@ int main(int, char **)
     ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
 
     // Main loop
+    bool logs_displayed = false;
 
     Calculator calc;
     Clock clk;
@@ -220,7 +221,7 @@ int main(int, char **)
         // ********************** 3) COLOUR - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.130f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.110f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
         ImGui::Begin("Choose your colour!", NULL, ImGuiWindowFlags_NoMove);
         ImGui::ColorEdit3("Click here", (float *)&clear_color, ImGuiColorEditFlags_NoInputs); // Edit 3 floats representing a color
         ImGui::End();
@@ -312,6 +313,35 @@ int main(int, char **)
         // ImGui::End();
 
         // ********************** 13) CALCULATOR - END **********************
+
+        // ********************** 14) MACHINE STATE LOGS - START **********************
+
+        // small window with a button
+        ImGui::SetNextWindowPos(ImVec2(W * 0.131f, H * 0.130f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
+        ImGui::Begin("Machine logs", NULL, ImGuiWindowFlags_NoMove);
+
+        // the button opens or closes the window with the logs
+        if (ImGui::Button("STATE LOGS"))
+        {
+            logs_displayed = !logs_displayed;
+        }
+        ImGui::SetItemTooltip("Shows the history of the machine states");
+
+        ImGui::End();
+
+        // window with the logs, X in its corner also closes it (sets logs_displayed = false)
+        if (logs_displayed)
+        {
+            ImGui::SetNextWindowSize(ImVec2(W * 0.4f, H * 0.4f), ImGuiCond_FirstUseEver);
+            ImGui::Begin("State logs", &logs_displayed);
+
+            pred.display_machine_logs();
+
+            ImGui::End();
+        }
+
+        // ********************** 14) MACHINE STATE LOGS - END **********************
 
         // Hand cursor over every clickable widget
         if (ImGui::IsAnyItemHovered() && ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow)

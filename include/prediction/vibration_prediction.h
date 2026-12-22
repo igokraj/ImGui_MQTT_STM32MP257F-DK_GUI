@@ -138,6 +138,9 @@ public:
     void add_state_log(Machine &mach);
     void add_health_status_log(Machine &mach);
 
+    // display logs
+    void display_machine_logs();
+
 private:
     // MQTT client (to read the subscribed topics)
     MQTTClient *mqtt_ = nullptr;
@@ -178,4 +181,10 @@ private:
 
     // flag which makes sure that the data is loaded only once
     bool app_data_loaded = false;
+
+    // lines of the log file kept in memory
+    std::vector<std::string> state_logs;
+
+    // file content loaded only once
+    bool state_logs_loaded = false;
 };
