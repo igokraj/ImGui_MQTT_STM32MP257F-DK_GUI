@@ -59,15 +59,9 @@ void Predict::draw_temp_table()
 // ************* COLLECT PLOT DATA ***************
 
 // General function for the collection of data
-void Predict::add_temperature(Machine &mach, const std::string &payload)
+void Predict::add_temperature(Machine &mach)
 {
-    char *end;
-    double temp_value = std::strtod(payload.c_str(), &end);
-    // If 'end' didn't move or there is text after the number -> not a number
-    if (end == payload.c_str() || *end != '\0')
-    {
-        return;
-    }
+    double temp_value = mach.esp32_sample.temp;
 
     mach.temp_data.values.push_back(temp_value);
     mach.temp_data.times.push_back((double)std::time(nullptr));

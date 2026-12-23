@@ -186,7 +186,7 @@ void MQTTClient::draw()
                 // two topics per machine
                 const std::string *topics[2] =
                     {
-                        &mach.config.vib_machine_topic,
+                        &mach.config.machine_topic,
                         &mach.config.temp_machine_topic};
 
                 for (const std::string *topic : topics)

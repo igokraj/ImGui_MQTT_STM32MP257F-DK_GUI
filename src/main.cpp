@@ -147,6 +147,8 @@ int main(int, char **)
     // Main loop
     bool logs_displayed = false;
 
+    int chosen_option = 0; // 0 -> Temperature, 1 -> Current
+
     Calculator calc;
     Clock clk;
     MQTTClient mqtt;
@@ -202,7 +204,6 @@ int main(int, char **)
             pred.save_program_data(true);
         }
         ImGui::SetItemTooltip("Saves app data manually\nNote that machines in CALIBRATION or LEARNING phase will be returned to IDLE");
-
 
         ImGui::End();
 
@@ -269,12 +270,33 @@ int main(int, char **)
 
         // ********************** 7) SUBSCRIBED TOPICS - END **********************
 
-        // ********************** 8) TEMPERATURE PLOT - START **********************
+        // ********************** 8) TEMPERATURE OR CURRENT PLOT - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
-        ImGui::Begin("Temperature", NULL, ImGuiWindowFlags_NoMove);
-        pred.draw_temp_table();
+        ImGui::Begin("Temperature/Current", NULL, ImGuiWindowFlags_NoMove);
+
+
+        // Two parameters in the same window, based on the user input
+
+        const char *options[] = {"Temperature", "Current"};
+        for (int i = 0; i < IM_ARRAYSIZE(options); i++)
+        {
+            // Skip first "SameLine()"
+            if (i > 0)
+                ImGui::SameLine();
+            ImGui::RadioButton(options[i], &chosen_option, i);
+        }
+
+        if (chosen_option == 0)
+        {
+            pred.draw_temp_table();
+        }
+        if (chosen_option == 1)
+        {
+            pred.draw_current_table();
+        }
+
         ImGui::End();
 
         // ********************** 8) TEMPERATURE PLOT - END **********************
@@ -294,7 +316,7 @@ int main(int, char **)
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.642f), ImGuiCond_Always);
         ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_NoMove);
-        
+
         pred.draw_config_table();
         pred.save_program_data(); // autosave, writes the file only every few minutes
 

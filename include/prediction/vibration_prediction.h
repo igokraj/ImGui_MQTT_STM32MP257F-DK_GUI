@@ -72,6 +72,7 @@ public:
     void draw_machine_details(Machine &mach); // right part of the vibration window: machine details
     void draw_additional_options(Machine &mach); // bottom part of the vibration window with additional options
     void draw_temp_table(); // temperature window: list of machines + plot
+    void draw_current_table(); // current window: list of machines + plot
 
     // Receive message from the vibration sensor
     void pass_payload(const std::string &topic, const std::string &payload);
@@ -117,8 +118,12 @@ public:
     void delete_settings(const std::string &name, int position);
 
     // process mqtt msg in search of temp. value, draw temp. plot
-    void add_temperature(Machine &mach, const std::string &payload);
+    void add_temperature(Machine &mach);
     void draw_temp_plot(Machine &mach, const char *unit);
+
+    // process mqtt msg in search of current value, draw current plot
+    void add_current(Machine &mach);
+    void draw_current_plot(Machine &mach, const char *unit);
 
     // add or remove machine
     void add_machine();

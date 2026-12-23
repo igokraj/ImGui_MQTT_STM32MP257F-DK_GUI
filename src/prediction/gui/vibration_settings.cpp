@@ -43,7 +43,7 @@ void Predict::give_machine_data(Machine &mach)
 
     ImGui::SeparatorText("Machine ID");
     ImGui::Text("Machine: ID%s", cfg.machine_ID.c_str());
-    ImGui::Text("MQTT topic: %s", cfg.vib_machine_topic.c_str());
+    ImGui::Text("MQTT topic: %s", cfg.machine_topic.c_str());
 
     ImGui::SeparatorText("Standstill calibration");
     ImGui::InputInt("Calibration samples", &cfg.min_noise_calibration_samples, 0);

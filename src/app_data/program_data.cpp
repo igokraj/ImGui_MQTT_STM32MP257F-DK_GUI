@@ -83,7 +83,7 @@ void Predict::save_program_data(bool manual)
         {
             nlohmann::ordered_json m;
             m["machine_ID"] = mach.config.machine_ID;
-            m["vib_machine_topic"] = mach.config.vib_machine_topic;
+            m["vib_machine_topic"] = mach.config.machine_topic;
             m["temp_machine_topic"] = mach.config.temp_machine_topic;
 
             // current state of the machine (IDLE / CALIBRATION / LEARNING / PREDICTING)
@@ -192,7 +192,7 @@ void Predict::load_program_data()
                 }
                 if (m.contains("vib_machine_topic") && m["vib_machine_topic"].is_string())
                 {
-                    mach.config.vib_machine_topic = m["vib_machine_topic"].get<std::string>();
+                    mach.config.machine_topic = m["vib_machine_topic"].get<std::string>();
                 }
                 if (m.contains("temp_machine_topic") && m["temp_machine_topic"].is_string())
                 {
