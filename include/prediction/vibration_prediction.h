@@ -1,15 +1,10 @@
 #pragma once
-#include <cstdint>
 #include <string>
-#include <cmath>
 #include <deque>
 #include <vector>
 #include <chrono>
-#include <algorithm>
-#include "math.h"
-#include "nlohmann/json.hpp"
-#include <fstream>
 #include <filesystem>
+#include "nlohmann/json.hpp"
 
 #include "machine.h"
 
@@ -62,8 +57,20 @@ public:
     }
     ~Predict() = default;
 
+    // ---------- getters / setters ----------
+
     // MQTT client (to read the subscribed topics)
     void set_mqtt(MQTTClient *p) { mqtt_ = p; }
+
+    // getter for the MQTT class
+    // first const blocks changes through the reference, the second makes sure
+    // that this function does not change the Predict object
+    const std::vector<Machine> &get_machines() const
+    {
+        return machines;
+    }
+
+    // ---------- gui/ (vibration_settings.cpp, popups.cpp, prediction_plot.cpp) ----------
 
     // Settings edited by the user
     void give_machine_data(Machine &mach);
@@ -71,12 +78,22 @@ public:
     void draw_machine_list(); // left part of the vibration window: list of machines
     void draw_machine_details(Machine &mach); // right part of the vibration window: machine details
     void draw_additional_options(Machine &mach); // bottom part of the vibration window with additional options
-    void draw_temp_table(); // temperature window: list of machines + plot
-    void draw_current_table(); // current window: list of machines + plot
+
+    // Error and info popup
+    void draw_error(const char *msg = nullptr);
+    void draw_info(const char *msg = nullptr);
+
+    // Prediction plot
+    void draw_prediction_plot(Machine &mach);
+
+    // ---------- process_mqtt_msg.cpp ----------
 
     // Receive message from the vibration sensor
     void pass_payload(const std::string &topic, const std::string &payload);
     void break_json(const std::string &msg, Machine &mach);
+
+    // ---------- states/ ----------
+
     void process_vib_sample(Machine &mach);
 
     // Calibration
@@ -95,18 +112,38 @@ public:
     double linear_regression(const std::deque<HealthIndexPoint> &history);
     PredictionResult predict_days_left(double a, Machine &mach);
 
+    // ---------- controls/ ----------
+
+    // add or remove machine
+    void add_machine();
+    bool remove_machine(int clicked_machine);
+
     // Reset
     void reset_machine(Machine &mach);
 
     // Relearn
     void relearn_machine(Machine &mach);
 
-    // Error and info popup
-    void draw_error(const char *msg = nullptr);
-    void draw_info(const char *msg = nullptr);
+    // ---------- temperature/ and current/ ----------
 
-    // Prediction plot
-    void draw_prediction_plot(Machine &mach);
+    void draw_temp_table(); // temperature window: list of machines + plot
+    void draw_current_table(); // current window: list of machines + plot
+
+    // process mqtt msg in search of temp. value, draw temp. plot
+    void add_temperature(Machine &mach);
+    void draw_temp_plot(Machine &mach, const char *unit);
+
+    // process mqtt msg in search of current value, draw current plot
+    void add_current(Machine &mach);
+    void draw_current_plot(Machine &mach, const char *unit);
+
+    // ---------- app_data/ ----------
+
+    // Save all the app data
+    void save_program_data(bool manual = false); // manual = true -> save now, without waiting for the timer
+
+    // Load all the app data
+    void load_program_data();
 
     // Save settings to json file
     void save_settings(Machine &mach, const std::string &name);
@@ -117,37 +154,11 @@ public:
     // Delete settings file
     void delete_settings(const std::string &name, int position);
 
-    // process mqtt msg in search of temp. value, draw temp. plot
-    void add_temperature(Machine &mach);
-    void draw_temp_plot(Machine &mach, const char *unit);
-
-    // process mqtt msg in search of current value, draw current plot
-    void add_current(Machine &mach);
-    void draw_current_plot(Machine &mach, const char *unit);
-
-    // add or remove machine
-    void add_machine();
-    bool remove_machine(int clicked_machine);
-
-    // getter for the MQTT class
-    // first const blocks changes through the reference, the second makes sure
-    // that this function does not change the Predict object
-    const std::vector<Machine> &get_machines() const
-    {
-        return machines;
-    }
-
-    // Save all the app data
-    void save_program_data(bool manual = false); // manual = true -> save now, without waiting for the timer
-
-    // Load all the app data
-    void load_program_data();
-
     // convert state and health status into string
     const char* state_to_string(MachineState state);
     const char* health_status_to_string(HealthStatus status);
 
-    // add a log to the .txt file after the state or health status 
+    // add a log to the .txt file after the state or health status
     // of the machine has changed
     void add_state_log(Machine &mach);
     void add_health_status_log(Machine &mach);
@@ -159,8 +170,15 @@ private:
     // MQTT client (to read the subscribed topics)
     MQTTClient *mqtt_ = nullptr;
 
+    // ---------- machines ----------
+
     // all machines handled by the program
     std::vector<Machine> machines;
+
+    // max number of machines that can be handled by the program
+    int max_number_of_machines = 15;
+
+    // ---------- choice in the GUI ----------
 
     // for choosing the machine on the general list
     int selected_machine = 0; // index of the machine shown in the details panel
@@ -171,22 +189,19 @@ private:
     // for removal of machines
     int machine_to_remove = -1; // index, none at the start
 
-    // folder next to the program file (/proc/self/exe = link to the running program)
+    // ---------- folders ----------
+
+    // folders next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path settings_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "User_settings_dir";
 
-    // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path program_data_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "Program_data_dir";
 
-    // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path state_logs_dir =
         std::filesystem::read_symlink("/proc/self/exe").parent_path() / "State_logs_dir";
 
-    // max number of machines that can be handled by the program
-    int max_number_of_machines = 15;
-    // possible IDs (based on the max number of machines)
-    std::vector<std::string> IDs;
+    // ---------- saving ----------
 
     // names of the profiles that have been saved to files
     std::vector<std::string> saved_profiles;
@@ -198,10 +213,15 @@ private:
     // flag which makes sure that the data is loaded only once
     bool app_data_loaded = false;
 
+    // ---------- logs ----------
+
     // lines of the log file kept in memory
     std::vector<std::string> state_logs;
 
     // file content loaded only once
     bool state_logs_loaded = false;
+
+    // possible IDs (based on the max number of machines)
+    std::vector<std::string> IDs;
     char filtrate_input[128] = "";
 };
