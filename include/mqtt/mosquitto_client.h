@@ -42,7 +42,6 @@ public:
     void draw_subscriptions();
     void draw_deepsleep_interval();
 
-
     // getter for the Predict class (to access the subscribed topics)
     const std::vector<std::string> &get_sub_topics() const
     {
