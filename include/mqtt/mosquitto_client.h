@@ -31,16 +31,9 @@ public:
     MQTTClient();
     ~MQTTClient();
 
-    void set_predict(Predict *p) { pred_ = p; }
+    // ---------- getters / setters ----------
 
-    bool publish(const char *topic, const char *message, int qos = 0, bool retain = false);
-    bool connect(const char *host, int port);
-    void poll();
-    void draw();
-    void draw_history_received();
-    void draw_history_published();
-    void draw_subscriptions();
-    void draw_deepsleep_interval();
+    void set_predict(Predict *p) { pred_ = p; }
 
     // getter for the Predict class (to access the subscribed topics)
     const std::vector<std::string> &get_sub_topics() const
@@ -63,6 +56,23 @@ public:
         }
     }
 
+    // ---------- mosquitto_client.cpp: connection ----------
+
+    bool connect(const char *host, int port);
+    void poll();
+    bool publish(const char *topic, const char *message, int qos = 0, bool retain = false);
+
+    // ---------- mosquitto_client.cpp: windows ----------
+
+    void draw();
+    void draw_subscriptions();
+    void draw_deepsleep_interval();
+
+    // ---------- mosquitto_logs.cpp: windows ----------
+
+    void draw_history_received();
+    void draw_history_published();
+
 private:
     // Connection
     struct mosquitto *mosq = nullptr;
@@ -70,6 +80,11 @@ private:
     int port = 1883;
     bool connected = false;
     std::chrono::steady_clock::time_point last_attempt; // last reconnect attempt
+
+    // Callbacks
+    static void on_disconnect(struct mosquitto *mosq, void *obj, int reason_code);
+    static void on_connect(struct mosquitto *mosq, void *obj, int reason_code);
+    static void on_message(struct mosquitto *mosq, void *obj, const struct mosquitto_message *msg);
 
     // Prediction module (receives MQTT messages)
     Predict *pred_ = nullptr;
@@ -107,9 +122,4 @@ private:
     // Logs
     std::deque<Message_received> history_rec;
     std::deque<Message_published> history_pub;
-
-    // Callbacks
-    static void on_disconnect(struct mosquitto *mosq, void *obj, int reason_code);
-    static void on_connect(struct mosquitto *mosq, void *obj, int reason_code);
-    static void on_message(struct mosquitto *mosq, void *obj, const struct mosquitto_message *msg);
 };
