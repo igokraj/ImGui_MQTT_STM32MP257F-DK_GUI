@@ -42,9 +42,6 @@ void Predict::add_machine()
         snprintf(topic, sizeof(topic), "machine/ID%d/data", id);
         new_machine.config.machine_topic = topic;
 
-        snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
-        new_machine.config.temp_machine_topic = topic;
-
         machines.push_back(new_machine);
     }
     else

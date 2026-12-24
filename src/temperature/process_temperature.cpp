@@ -80,7 +80,7 @@ void Predict::add_temperature(Machine &mach)
 void Predict::draw_temp_plot(Machine &mach, const char *unit)
 {
     TempData &data = mach.temp_data;
-    const char *topic = mach.config.temp_machine_topic.c_str();
+    const char *topic = mach.config.machine_topic.c_str();
 
     if (data.values.empty())
     {

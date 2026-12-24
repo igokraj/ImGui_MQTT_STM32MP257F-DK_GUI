@@ -125,7 +125,6 @@ struct MachineConfig
 {
     std::string machine_ID;
     std::string machine_topic;
-    std::string temp_machine_topic;
 
     // Standstill calibration
     int min_noise_calibration_samples = 5;

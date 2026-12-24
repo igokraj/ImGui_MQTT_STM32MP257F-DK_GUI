@@ -183,20 +183,14 @@ void MQTTClient::draw()
 
             for (const Machine &mach : machines)
             {
-                // two topics per machine
-                const std::string *topics[2] =
-                    {
-                        &mach.config.machine_topic,
-                        &mach.config.temp_machine_topic};
+                // one topic per machine
+                const std::string &topic = mach.config.machine_topic;
 
-                for (const std::string *topic : topics)
+                bool selected = (topic == sub_input);
+                if (ImGui::Selectable(topic.c_str(), selected))
                 {
-                    bool selected = (*topic == sub_input);
-                    if (ImGui::Selectable(topic->c_str(), selected))
-                    {
-                        // copy the chosen topic to the input field below
-                        snprintf(sub_input, sizeof(sub_input), "%s", topic->c_str());
-                    }
+                    // copy the chosen topic to the input field below
+                    snprintf(sub_input, sizeof(sub_input), "%s", topic.c_str());
                 }
             }
         }
