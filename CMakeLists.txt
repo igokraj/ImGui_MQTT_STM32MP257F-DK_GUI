@@ -37,6 +37,7 @@ add_executable(app
     src/prediction/states/vibration_learning.cpp
     src/prediction/states/vibration_monitor.cpp
     src/temperature/process_temperature.cpp
+    src/current/process_current.cpp
     src/app_data/program_data.cpp
     src/app_data/settings_profiles.cpp
     src/app_data/save_logs.cpp

@@ -39,8 +39,8 @@ void Predict::add_machine()
         new_machine.config.machine_ID = std::to_string(id);
 
         char topic[32];
-        snprintf(topic, sizeof(topic), "machine/ID%d/vib", id);
-        new_machine.config.vib_machine_topic = topic;
+        snprintf(topic, sizeof(topic), "machine/ID%d/data", id);
+        new_machine.config.machine_topic = topic;
 
         snprintf(topic, sizeof(topic), "machine/ID%d/temp", id);
         new_machine.config.temp_machine_topic = topic;

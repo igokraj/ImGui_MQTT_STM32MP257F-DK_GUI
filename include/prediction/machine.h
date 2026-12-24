@@ -34,8 +34,10 @@ static double get_time_s()
 }
 
 // One message from ESP32 in JSON broken into variables
-struct VibrationSample_received
+struct Sample_received
 {
+    // VIBRATION
+
     double rms[3] = {0.0, 0.0, 0.0};
     double crest[3] = {0.0, 0.0, 0.0};
     double kurt[3] = {0.0, 0.0, 0.0};
@@ -55,6 +57,11 @@ struct VibrationSample_received
     {
         return std::max({kurt[0], kurt[1], kurt[2]});
     }
+
+    // CURRENT AND TEMPERATURE
+
+    double current;
+    double temp;
 };
 
 /* Collects measurements of one value (e.g. RMS) and calculates their
@@ -117,7 +124,7 @@ struct RunningStatistics
 struct MachineConfig
 {
     std::string machine_ID;
-    std::string vib_machine_topic;
+    std::string machine_topic;
     std::string temp_machine_topic;
 
     // Standstill calibration
@@ -141,6 +148,9 @@ struct MachineConfig
 
     // Temperature
     double max_temperature = 40.0; // temperature above this -> red dot (ALARM)
+
+    // Current
+    double max_current = 10.0; // current above this -> red dot (ALARM)
 };
 
 // Learning results (healthy machine baseline)
@@ -200,13 +210,20 @@ struct TempData
     std::vector<double> times;
 };
 
+struct CurrentData
+{
+    std::vector<double> values; // current history for the plot
+    std::vector<double> times;
+};
+
 struct Machine
 {
     MachineConfig config;
     BaseLineStats baseline;
     MonitoringResult monitoring;
     MachineState state = MachineState::IDLE;
-    VibrationSample_received esp32_sample;
+    Sample_received esp32_sample;
     PredictionResult days;
     TempData temp_data;
+    CurrentData curr_data;
 };
