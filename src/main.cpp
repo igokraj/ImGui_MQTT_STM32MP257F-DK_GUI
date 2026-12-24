@@ -170,35 +170,36 @@ int main(int, char **)
     // ImFont* font = io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\ArialUni.ttf");
     // IM_ASSERT(font != nullptr);
 
-    // Our state
-    bool show_demo_window = true;
-    bool show_another_window = false;
+    // ---------- GUI STYLE ----------
+    bool style_edit_displayed = false; // "Edit style" window is open
     ImVec4 background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+    bool mode = false;                 // false -> dark mode, true -> light mode
+    bool default_colors = false;       // "Default" button was clicked
+    float font_size = 13.0f;
+    bool rounded = false;              // "Rounded corners" checkbox
 
-    // light or dark mode (dark by default)
-    static bool mode = false;
+    // ---------- MACHINE STATE LOGS ----------
+    bool logs_displayed = false; // "State logs" window is open
 
-    bool default_colors = false;
-
-    // Main loop
-    bool logs_displayed = false;
-    bool style_edit_displayed = false;
-
-    static float font_size = 13.0f;
-    static bool rounded = false; // "Rounded corners" checkbox in the style window
-    
-
+    // ---------- TEMPERATURE OR CURRENT PLOT ----------
     int chosen_option = 0; // 0 -> Temperature, 1 -> Current
 
+    // ---------- OBJECTS ----------
     Calculator calc;
     Clock clk;
     MQTTClient mqtt;
     power pow;
     Predict pred;
+
+    // ---------- POINTERS TO CLASSES ----------
     mqtt.set_predict(&pred);
     pred.set_mqtt(&mqtt);
+
+    // ---------- LOAD APP DATA AND CONNECT TO MQTT ----------
     pred.load_program_data();        // fills sub_topics before connecting
     mqtt.connect("localhost", 1883); // on_connect subscribes the loaded topics
+
+
 #ifdef __EMSCRIPTEN__
     // For an Emscripten build we are disabling file-system access, so let's not attempt to do a fopen() of the imgui.ini file.
     // You may manually call LoadIniSettingsFromMemory() to load settings from your own storage.
@@ -279,7 +280,7 @@ int main(int, char **)
             /*
             Features:
             - reset colors
-            - switch bewteen dark ald light mode
+            - switch between dark and light mode
             - font size
             */
            
@@ -426,7 +427,7 @@ int main(int, char **)
 
         ImGui::End();
 
-        // ********************** 8) TEMPERATURE PLOT - END **********************
+        // ********************** 8) TEMPERATURE OR CURRENT PLOT - END **********************
 
         // ********************** 11) DEEP SLEEP - START **********************
 
