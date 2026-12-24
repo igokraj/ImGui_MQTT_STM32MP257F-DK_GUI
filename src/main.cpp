@@ -105,6 +105,8 @@ int main(int, char **)
     ImGuiStyle &style = ImGui::GetStyle();
     ImGui::StyleColorsDark();
 
+    // ---------- DEFAULT COLORS ----------
+
     // starting colour of the windows
     style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
 
@@ -131,8 +133,12 @@ int main(int, char **)
 
     // ImGui::StyleColorsLight();
     // style.FontSizeBase = 16.0f;           // Default to 13.0f when unspecified, which allows crisp legacy font for non-4K screens.
-    style.FrameRounding = 3.0f;
-    style.GrabRounding = 3.0f;
+    style.FrameRounding = 4.0f;
+    style.GrabRounding = 4.0f;
+    style.WindowRounding = 6.0f;
+    style.PopupRounding = 4.0f;
+    style.ScrollbarRounding = 9.0f;
+    style.ChildRounding = 4.0f;
     style.SeparatorTextAlign = ImVec2(0.5f, 0.5f);
 
     // Setup scaling
@@ -168,6 +174,9 @@ int main(int, char **)
     bool show_demo_window = true;
     bool show_another_window = false;
     ImVec4 background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+
+    // light or dark mode (dark by default)
+    static bool mode = false;
 
     bool default_colors = false;
 
@@ -221,7 +230,7 @@ int main(int, char **)
         // ********************** 1) SYSTEM SHUTDOWN AND SAVE - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.080f, H * 0.105f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
         ImGui::Begin("Shutdown, save", NULL, ImGuiWindowFlags_NoMove);
 
         pow.poweroff();
@@ -238,8 +247,8 @@ int main(int, char **)
 
         // ********************** 2) TIME - START **********************
 
-        ImGui::SetNextWindowPos(ImVec2(W * 0.098f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.145f, H * 0.105f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.131f, H * 0.015f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
         ImGui::Begin("Time/date/day", NULL, ImGuiWindowFlags_NoMove);
         clk.draw();
         ImGui::End();
@@ -252,20 +261,49 @@ int main(int, char **)
         ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
         ImGui::Begin("Styles", NULL, ImGuiWindowFlags_NoMove);
 
-        // reset colors to default 
+        /*
+        Features:
+        - reset colors
+        - switch bewteen dark ald light mode
+        */
         default_colors = ImGui::Button("Default");
         ImGui::SetItemTooltip("Click to reset colors to default");
-        if (default_colors)
+
+        bool mode_changed = ImGui::Checkbox("Light mode", &mode);
+        ImGui::SetItemTooltip("Switch between the light and dark colours");
+
+        if (mode_changed || default_colors)
         {
-            style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-            style.Colors[ImGuiCol_TitleBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
-            style.Colors[ImGuiCol_Button] = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
-            style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.16f, 0.29f, 0.48f, 1.00f);
-            style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-            style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.06f, 0.53f, 0.98f, 1.00f);
-            style.Colors[ImGuiCol_Header] = ImVec4(0.26f, 0.59f, 0.98f, 0.31f);
-            style.Colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
+            if (mode)
+            {
+                // LIGHT mode
+                ImGui::StyleColorsLight();
+                background_color = ImVec4(0.78f, 0.82f, 0.86f, 1.00f);
+                style.Colors[ImGuiCol_WindowBg] = ImVec4(0.95f, 0.95f, 0.96f, 1.00f);
+                style.Colors[ImGuiCol_TitleBg] = ImVec4(0.80f, 0.84f, 0.89f, 1.00f);
+                style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.55f, 0.67f, 0.82f, 1.00f);
+                style.Colors[ImGuiCol_Button] = ImVec4(0.40f, 0.60f, 0.85f, 0.50f);
+                style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.40f, 0.60f, 0.85f, 0.80f);
+                style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.25f, 0.45f, 0.75f, 1.00f);
+                style.Colors[ImGuiCol_Header] = ImVec4(0.40f, 0.60f, 0.85f, 0.35f);
+                style.Colors[ImGuiCol_FrameBg] = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
+            }
+            else
+            {
+                // DARK: default ImGui dark colours
+                ImGui::StyleColorsDark();
+                background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+                style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
+                style.Colors[ImGuiCol_TitleBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
+                style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.16f, 0.29f, 0.48f, 1.00f);
+                style.Colors[ImGuiCol_Button] = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
+                style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
+                style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.06f, 0.53f, 0.98f, 1.00f);
+                style.Colors[ImGuiCol_Header] = ImVec4(0.26f, 0.59f, 0.98f, 0.31f);
+                style.Colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
+            }
         }
+        ImGui::SeparatorText("Custom colours:");
 
         ImGui::ColorEdit3("Background", (float *)&background_color, ImGuiColorEditFlags_NoInputs);             // Edit 3 floats representing a color
         ImGui::ColorEdit3("Windows", (float *)&style.Colors[ImGuiCol_WindowBg], ImGuiColorEditFlags_NoInputs); // changes the style directly (windows)
