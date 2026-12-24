@@ -184,7 +184,9 @@ int main(int, char **)
     bool logs_displayed = false;
     bool style_edit_displayed = false;
 
-    float font_size = 13.0f;
+    static float font_size = 13.0f;
+    static bool rounded = false; // "Rounded corners" checkbox in the style window
+    
 
     int chosen_option = 0; // 0 -> Temperature, 1 -> Current
 
@@ -288,6 +290,18 @@ int main(int, char **)
            if (ImGui::SliderFloat("Font size", &font_size, 13.0f, 16.0f))
            {
                style._NextFrameFontSizeBase = font_size;
+           }
+
+           ImGui::SeparatorText("Rounding");
+           if (ImGui::Checkbox("Rounded corners", &rounded))
+           {
+               float rounding = rounded ? 12.0f : 0.0f;
+               style.FrameRounding = rounding;
+               style.GrabRounding = rounding;
+               style.ScrollbarRounding = rounding;
+               style.PopupRounding = rounding;
+               style.ChildRounding = rounding;
+               style.WindowRounding = rounding;
            }
 
 
