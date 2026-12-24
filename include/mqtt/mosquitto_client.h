@@ -58,19 +58,32 @@ public:
 
     // ---------- mosquitto_client.cpp: connection ----------
 
+    // connect to the MQTT broker (host, port), returns false if it failed
     bool connect(const char *host, int port);
+
+    // call once per frame: receive messages, reconnect every 2 s when disconnected
     void poll();
+
+    // send a message to the topic and add it to the published logs
     bool publish(const char *topic, const char *message, int qos = 0, bool retain = false);
 
     // ---------- mosquitto_client.cpp: windows ----------
 
+    // MQTT window: status, subscription, last received message, publish
     void draw();
+
+    // list of the subscribed topics (X button unsubscribes)
     void draw_subscriptions();
+
+    // send the deep sleep interval to the chosen ESP32
     void draw_deepsleep_interval();
 
     // ---------- mosquitto_logs.cpp: windows ----------
 
+    // history of the received messages
     void draw_history_received();
+
+    // history of the published messages
     void draw_history_published();
 
 private:

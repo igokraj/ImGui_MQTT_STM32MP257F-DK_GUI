@@ -19,7 +19,11 @@ class Predict
 public:
     static const int machine_count = 5; // create five machines at the start of the app
 
-    // Starting names and topics of the machines
+    /* create:
+    - the starting machines
+    - the list of IDs (based on the max. number of machine)
+    - folders for the files
+    */
     Predict()
     {
 
@@ -72,69 +76,99 @@ public:
 
     // ---------- gui/ (vibration_settings.cpp, popups.cpp, prediction_plot.cpp) ----------
 
-    // Settings edited by the user
+    // settings of the machine edited by the user
     void give_machine_data(Machine &mach);
-    void draw_config_table();
-    void draw_machine_list(); // left part of the vibration window: list of machines
-    void draw_machine_details(Machine &mach); // right part of the vibration window: machine details
-    void draw_additional_options(Machine &mach); // bottom part of the vibration window with additional options
 
-    // Error and info popup
+    // whole vibration window (list of machines + details + additional options)
+    void draw_config_table();
+
+    // left part of the vibration window: list of machines (add, remove, drag)
+    void draw_machine_list();
+
+    // right part of the vibration window: state of the selected machine
+    // (calibration, learning, prediction results and plot)
+    void draw_machine_details(Machine &mach);
+
+    // bottom part of the vibration window: relearn, reset, save and load settings
+    void draw_additional_options(Machine &mach);
+
+    // error and info popup (popups.cpp)
+    // msg != nullptr -> report a new popup 
+    // msg == nullptr -> just draw it (call once per frame)
     void draw_error(const char *msg = nullptr);
     void draw_info(const char *msg = nullptr);
 
-    // Prediction plot
+    // health index history, warning/alarm lines and trend line in real time (prediction_plot.cpp)
     void draw_prediction_plot(Machine &mach);
 
     // ---------- process_mqtt_msg.cpp ----------
 
-    // Receive message from the vibration sensor
+    // find the machine by the MQTT topic and process its message
     void pass_payload(const std::string &topic, const std::string &payload);
+
+    // JSON from ESP32 -> vibration, current and temperature values (esp32_sample)
     void break_json(const std::string &msg, Machine &mach);
 
     // ---------- states/ ----------
 
+    // state machine: perform an action based on the state of the machine
+    // and also log the change of the state
     void process_vib_sample(Machine &mach);
 
-    // Calibration
+    // calibration: start after the button is pressed, then measure the noise
+    // of the stopped machine (one sample per message)
     void start_calibration(Machine &mach);
     void calibrate(Machine &mach);
 
-    // Learning
+    // learning: start after the button is pressed, then learn the vibration
+    // of the healthy running machine (one sample per message)
     void start_learning(Machine &mach);
     void learn(Machine &mach);
 
-    // Monitor
+    // monitoring: health index, its average and history for the trend
     void monitor(Machine &mach);
+
+    // average health index -> NORMAL / WARNING / ALARM
     HealthStatus give_machine_state(double average, MachineConfig &cfg);
 
-    // Linear regression function
+    // slope of the trend line (health index growth per hour)
     double linear_regression(const std::deque<HealthIndexPoint> &history);
+
+    // days left until the warning and alarm thresholds are reached
     PredictionResult predict_days_left(double a, Machine &mach);
 
     // ---------- controls/ ----------
 
-    // add or remove machine
+    // add a new machine with the smallest free ID (max. max_number_of_machines)
     void add_machine();
+
+    // remove the clicked machine
     bool remove_machine(int clicked_machine);
 
-    // Reset
+    // clear the settings and results of calibration, learning and prediction
     void reset_machine(Machine &mach);
 
-    // Relearn
+    // clear the results of learning and prediction, keep the calibration
     void relearn_machine(Machine &mach);
 
     // ---------- temperature/ and current/ ----------
 
-    void draw_temp_table(); // temperature window: list of machines + plot
-    void draw_current_table(); // current window: list of machines + plot
+    // temperature window: list of machines + plot
+    void draw_temp_table();
 
-    // process mqtt msg in search of temp. value, draw temp. plot
+    // current window: list of machines + plot
+    void draw_current_table();
+
+    // save the temperature from the last ESP32 sample (keeps the last 100 values)
     void add_temperature(Machine &mach);
+
+    // temperature plot of one machine
     void draw_temp_plot(Machine &mach, const char *unit);
 
-    // process mqtt msg in search of current value, draw current plot
+    // save the current from the last ESP32 sample (keeps the last 100 values)
     void add_current(Machine &mach);
+
+    // current plot of one machine
     void draw_current_plot(Machine &mach, const char *unit);
 
     // ---------- app_data/ ----------
