@@ -47,7 +47,7 @@ void Predict::draw_current_table()
 
     // allow user to specify the max. current for each machine
     ImGui::SeparatorText("ALARM Current");
-    ImGui::InputDouble("Current", &machines[selected_machine].config.max_current, 0.0, 0.0, "%.1f");
+    ImGui::InputDouble("Current [A]", &machines[selected_machine].config.max_current, 0.0, 0.0, "%.1f");
     ImGui::SetItemTooltip("What is the alarming current for this machine?");
 
     ImGui::SeparatorText("Current plot");

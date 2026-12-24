@@ -104,6 +104,31 @@ int main(int, char **)
     // Setup Dear ImGui style
     ImGuiStyle &style = ImGui::GetStyle();
     ImGui::StyleColorsDark();
+
+    // starting colour of the windows
+    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
+
+    // starting colour of the titles
+    style.Colors[ImGuiCol_TitleBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
+
+    // starting colour of the buttons
+    style.Colors[ImGuiCol_Button] = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
+
+    // starting colour of the title of the active (clicked) window
+    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.16f, 0.29f, 0.48f, 1.00f);
+
+    // starting colour of the buttons under the mouse
+    style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
+
+    // starting colour of the buttons while clicked
+    style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.06f, 0.53f, 0.98f, 1.00f);
+
+    // starting colour of the selected item on the list and of the collapsing header
+    style.Colors[ImGuiCol_Header] = ImVec4(0.26f, 0.59f, 0.98f, 0.31f);
+
+    // starting colour of the input fields and combos
+    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
+
     // ImGui::StyleColorsLight();
     // style.FontSizeBase = 16.0f;           // Default to 13.0f when unspecified, which allows crisp legacy font for non-4K screens.
     style.FrameRounding = 3.0f;
@@ -142,7 +167,9 @@ int main(int, char **)
     // Our state
     bool show_demo_window = true;
     bool show_another_window = false;
-    ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+    ImVec4 background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+
+    bool default_colors = false;
 
     // Main loop
     bool logs_displayed = false;
@@ -223,8 +250,33 @@ int main(int, char **)
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.130f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
-        ImGui::Begin("Choose your colour!", NULL, ImGuiWindowFlags_NoMove);
-        ImGui::ColorEdit3("Click here", (float *)&clear_color, ImGuiColorEditFlags_NoInputs); // Edit 3 floats representing a color
+        ImGui::Begin("Styles", NULL, ImGuiWindowFlags_NoMove);
+
+        // reset colors to default 
+        default_colors = ImGui::Button("Default");
+        ImGui::SetItemTooltip("Click to reset colors to default");
+        if (default_colors)
+        {
+            style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
+            style.Colors[ImGuiCol_TitleBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
+            style.Colors[ImGuiCol_Button] = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
+            style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.16f, 0.29f, 0.48f, 1.00f);
+            style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
+            style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.06f, 0.53f, 0.98f, 1.00f);
+            style.Colors[ImGuiCol_Header] = ImVec4(0.26f, 0.59f, 0.98f, 0.31f);
+            style.Colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
+        }
+
+        ImGui::ColorEdit3("Background", (float *)&background_color, ImGuiColorEditFlags_NoInputs);             // Edit 3 floats representing a color
+        ImGui::ColorEdit3("Windows", (float *)&style.Colors[ImGuiCol_WindowBg], ImGuiColorEditFlags_NoInputs); // changes the style directly (windows)
+        ImGui::ColorEdit3("Titles", (float *)&style.Colors[ImGuiCol_TitleBg], ImGuiColorEditFlags_NoInputs);   // changes the style directly (titles)
+        ImGui::ColorEdit3("Active title", (float *)&style.Colors[ImGuiCol_TitleBgActive], ImGuiColorEditFlags_NoInputs);
+        ImGui::ColorEdit3("Buttons", (float *)&style.Colors[ImGuiCol_Button], ImGuiColorEditFlags_NoInputs);   // changes the style directly (buttons)
+        ImGui::ColorEdit3("Buttons hovered", (float *)&style.Colors[ImGuiCol_ButtonHovered], ImGuiColorEditFlags_NoInputs);
+        ImGui::ColorEdit3("Buttons clicked", (float *)&style.Colors[ImGuiCol_ButtonActive], ImGuiColorEditFlags_NoInputs);
+        ImGui::ColorEdit3("Selected item", (float *)&style.Colors[ImGuiCol_Header], ImGuiColorEditFlags_NoInputs);
+        ImGui::ColorEdit3("Input fields", (float *)&style.Colors[ImGuiCol_FrameBg], ImGuiColorEditFlags_NoInputs);
+
         ImGui::End();
 
         // ********************** 3) COLOUR - END **********************
@@ -275,7 +327,6 @@ int main(int, char **)
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
         ImGui::Begin("Temperature/Current", NULL, ImGuiWindowFlags_NoMove);
-
 
         // Two parameters in the same window, based on the user input
 
@@ -376,7 +427,7 @@ int main(int, char **)
         int display_w, display_h;
         glfwGetFramebufferSize(window, &display_w, &display_h);
         glViewport(0, 0, display_w, display_h);
-        glClearColor(clear_color.x * clear_color.w, clear_color.y * clear_color.w, clear_color.z * clear_color.w, clear_color.w);
+        glClearColor(background_color.x * background_color.w, background_color.y * background_color.w, background_color.z * background_color.w, background_color.w);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 

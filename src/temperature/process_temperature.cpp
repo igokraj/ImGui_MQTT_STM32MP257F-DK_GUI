@@ -47,7 +47,7 @@ void Predict::draw_temp_table()
 
     // allow user to specify the max. temp. for each machine
     ImGui::SeparatorText("ALARM Temperature");
-    ImGui::InputDouble("Temperature", &machines[selected_machine].config.max_temperature, 0.0, 0.0, "%.1f");
+    ImGui::InputDouble("Temperature [°C]", &machines[selected_machine].config.max_temperature, 0.0, 0.0, "%.1f");
     ImGui::SetItemTooltip("What is the alarming temperature for this machine?");
 
     ImGui::SeparatorText("Temperature plot");
