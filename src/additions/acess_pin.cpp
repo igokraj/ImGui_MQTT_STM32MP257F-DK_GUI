@@ -1,0 +1,91 @@
+#include "imgui.h"
+#include <string>
+#include <cstring>
+#include <filesystem>
+#include "nlohmann/json.hpp"
+#include <fstream>
+#include "acess_pin.h"
+
+// window for setting a new pin
+void Pin::draw_set_pin_window()
+{
+    ImGui::InputText("Pin", number, sizeof(number),
+                     ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
+    ImGui::SetItemTooltip("Type your access pin (min. 4 numbers, max. 10 numbers)");
+    ImGui::SameLine();
+    if (ImGui::Button("Set"))
+    {
+        if (strlen(number) < 4)
+        {
+            set_pin_msg = "Minimum pin length is 4...";
+        }
+        else
+        {
+            acess_pin = number;
+            pin_set = true;
+            pin_accepted = true;
+
+            save_pin();
+        }
+    }
+    ImGui::Text("%s", set_pin_msg.c_str());
+}
+
+// window for logging with the saved pin
+void Pin::draw_login_window()
+{
+    ImGui::InputText("Pin", user_input_pin, sizeof(user_input_pin),
+                     ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
+    ImGui::SetItemTooltip("Type your access pin (min. 4 numbers, max. 10 numbers)");
+    if (ImGui::Button("Log in"))
+    {
+        if (user_input_pin == acess_pin)
+        {
+            pin_accepted = true;
+        }
+        else
+        {
+            wrong_pin_msg = "Wrong pin!";
+        }
+    }
+    ImGui::Text("%s", wrong_pin_msg.c_str());
+}
+
+// save the access pin to a .json file
+void Pin::save_pin()
+{
+    nlohmann::ordered_json json;
+    json["pin"] = acess_pin;
+
+    std::filesystem::path path = acess_pin_dir / "access_pin.json";
+
+    std::ofstream json_file(path, std::ios::trunc);
+
+    // write the pin to the file
+    json_file << json.dump(4) << std::endl;
+}
+
+// load the access pin from a .json file
+void Pin::load_pin()
+{
+    std::filesystem::path path = acess_pin_dir / "access_pin.json";
+    std::ifstream file(path);
+
+    if (!file.is_open())
+    {
+        return;
+    }
+
+    nlohmann::ordered_json j = nlohmann::ordered_json::parse(file, nullptr, false);
+    if (j.is_discarded())
+    {
+        return;
+    }
+
+    // put json data into memory
+    if (j.contains("pin") && j["pin"].is_string())
+    {
+        acess_pin = j["pin"].get<std::string>();
+        pin_set = true;
+    }
+}
