@@ -25,6 +25,7 @@
 #include "implot.h"
 #include "poweroff.h"
 #include "vibration_prediction.h"
+#include "acess_pin.h"
 
 // [Win32] Our example includes a copy of glfw3.lib pre-compiled with VS2010 to maximize ease of testing and compatibility with old VS compilers.
 // To link with VS2010-era libraries, VS2015+ requires linking with legacy_stdio_definitions.lib, which we do using this pragma.
@@ -132,7 +133,7 @@ int main(int, char **)
     style.Colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
 
     // ImGui::StyleColorsLight();
-    style.FontSizeBase = 13.0f;           // Default to 13.0f when unspecified, which allows crisp legacy font for non-4K screens.
+    style.FontSizeBase = 13.0f; // Default to 13.0f when unspecified, which allows crisp legacy font for non-4K screens.
     style.FrameRounding = 4.0f;
     style.GrabRounding = 4.0f;
     style.WindowRounding = 6.0f;
@@ -173,16 +174,20 @@ int main(int, char **)
     // ---------- GUI STYLE ----------
     bool style_edit_displayed = false; // "Edit style" window is open
     ImVec4 background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
-    bool mode = false;                 // false -> dark mode, true -> light mode
-    bool default_colors = false;       // "Default" button was clicked
+    bool mode = false;           // false -> dark mode, true -> light mode
+    bool default_colors = false; // "Default" button was clicked
     int font_size = 13;
-    bool rounded = false;              // "Rounded corners" checkbox
+    bool rounded = false; // "Rounded corners" checkbox
 
     // ---------- MACHINE STATE LOGS ----------
     bool logs_displayed = false; // "State logs" window is open
 
     // ---------- TEMPERATURE OR CURRENT PLOT ----------
     int chosen_option = 0; // 0 -> Temperature, 1 -> Current
+
+    // ---------- ACCESS PIN ----------
+    bool pin_set = false;
+    bool pin_accepted = false;
 
     // ---------- OBJECTS ----------
     Calculator calc;
@@ -198,7 +203,6 @@ int main(int, char **)
     // ---------- LOAD APP DATA AND CONNECT TO MQTT ----------
     pred.load_program_data();        // fills sub_topics before connecting
     mqtt.connect("localhost", 1883); // on_connect subscribes the loaded topics
-
 
 #ifdef __EMSCRIPTEN__
     // For an Emscripten build we are disabling file-system access, so let's not attempt to do a fopen() of the imgui.ini file.
@@ -233,271 +237,341 @@ int main(int, char **)
         const float W = io.DisplaySize.x;
         const float H = io.DisplaySize.y;
 
-        // ********************** 1) SYSTEM SHUTDOWN AND SAVE - START **********************
+        // ********************** PIN SET - START **********************
 
-        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
-        ImGui::Begin("Shutdown, save", NULL, ImGuiWindowFlags_NoMove);
-
-        pow.poweroff();
-
-        if (ImGui::Button("Save"))
+        if (!pin_set)
         {
-            pred.save_program_data(true);
-        }
-        ImGui::SetItemTooltip("Saves app data manually\nNote that machines in CALIBRATION or LEARNING phase will be returned to IDLE");
+            ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
+            ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
+            ImGui::Begin("Access pin", NULL, ImGuiWindowFlags_NoMove);
 
-        ImGui::End();
+            static char number[11] = "";
+            static std::string set_pin_msg;
 
-        // ********************** 1) SYSTEM SHUTDOWN AND SAVE - END **********************
-
-        // ********************** 2) TIME - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.131f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
-        ImGui::Begin("Time/date/day", NULL, ImGuiWindowFlags_NoMove);
-        clk.draw();
-        ImGui::End();
-
-        // ********************** 2) TIME - END **********************
-
-        // ********************** 3) COLOUR - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.130f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
-        ImGui::Begin("Styles", NULL, ImGuiWindowFlags_NoMove);
-
-        if (ImGui::Button("EDIT"))
-        {
-            style_edit_displayed = !style_edit_displayed;
-        }
-
-        if (style_edit_displayed)
-        {
-            ImGui::SetNextWindowSize(ImVec2(W * 0.4f, H * 0.4f), ImGuiCond_FirstUseEver);
-            ImGui::Begin("Edit style", &style_edit_displayed);
-
-            /*
-            Features:
-            - reset colors
-            - switch between dark and light mode
-            - font size
-            */
-           
-           bool mode_changed = ImGui::Checkbox("Light mode", &mode);
-           ImGui::SetItemTooltip("Switch between the light and dark colours");
-
-           ImGui::SeparatorText("Font");
-           if (ImGui::SliderInt("Font size", &font_size, 13, 16))
-           {
-               style._NextFrameFontSizeBase = font_size;
-           }
-
-           ImGui::SeparatorText("Rounding");
-           if (ImGui::Checkbox("Rounded corners", &rounded))
-           {
-               float rounding = rounded ? 12.0f : 0.0f;
-               style.FrameRounding = rounding;
-               style.GrabRounding = rounding;
-               style.ScrollbarRounding = rounding;
-               style.PopupRounding = rounding;
-               style.ChildRounding = rounding;
-               style.WindowRounding = rounding;
-           }
-
-
-            if (mode_changed || default_colors)
+            ImGui::InputText("Pin", number, sizeof(number),
+                             ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
+            ImGui::SetItemTooltip("Type your access pin (min. 4 numbers, max. 10 numbers)");
+            ImGui::SameLine();
+            if (ImGui::Button("Set"))
             {
-                if (mode)
+                if (strlen(number) < 4)
                 {
-                    // LIGHT mode
-                    ImGui::StyleColorsLight();
-                    background_color = ImVec4(0.78f, 0.82f, 0.86f, 1.00f);
-                    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.95f, 0.95f, 0.96f, 1.00f);
-                    style.Colors[ImGuiCol_TitleBg] = ImVec4(0.80f, 0.84f, 0.89f, 1.00f);
-                    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.55f, 0.67f, 0.82f, 1.00f);
-                    style.Colors[ImGuiCol_Button] = ImVec4(0.40f, 0.60f, 0.85f, 0.50f);
-                    style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.40f, 0.60f, 0.85f, 0.80f);
-                    style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.25f, 0.45f, 0.75f, 1.00f);
-                    style.Colors[ImGuiCol_Header] = ImVec4(0.40f, 0.60f, 0.85f, 0.35f);
-                    style.Colors[ImGuiCol_FrameBg] = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
+                    set_pin_msg = "Minimum pin length is 4...";
                 }
                 else
                 {
-                    // DARK: default ImGui dark colours
-                    ImGui::StyleColorsDark();
-                    background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
-                    style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
-                    style.Colors[ImGuiCol_TitleBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
-                    style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.16f, 0.29f, 0.48f, 1.00f);
-                    style.Colors[ImGuiCol_Button] = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
-                    style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
-                    style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.06f, 0.53f, 0.98f, 1.00f);
-                    style.Colors[ImGuiCol_Header] = ImVec4(0.26f, 0.59f, 0.98f, 0.31f);
-                    style.Colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
+                    acess_pin = number;
+                    pin_set = true;
+                    pin_accepted = true;
+
+                    // create a file with acces pin
+                    std::filesystem::path acess_pin =
+                        std::filesystem::read_symlink("/proc/self/exe").parent_path() / "Acess_pin";
                 }
             }
-            ImGui::SeparatorText("Custom colours:");
-            
-            default_colors = ImGui::Button("Default");
-            ImGui::SetItemTooltip("Click to reset colors to default");
-
-            ImGui::ColorEdit3("Background", (float *)&background_color, ImGuiColorEditFlags_NoInputs);             // Edit 3 floats representing a color
-            ImGui::ColorEdit3("Windows", (float *)&style.Colors[ImGuiCol_WindowBg], ImGuiColorEditFlags_NoInputs); // changes the style directly (windows)
-            ImGui::ColorEdit3("Titles", (float *)&style.Colors[ImGuiCol_TitleBg], ImGuiColorEditFlags_NoInputs);   // changes the style directly (titles)
-            ImGui::ColorEdit3("Active title", (float *)&style.Colors[ImGuiCol_TitleBgActive], ImGuiColorEditFlags_NoInputs);
-            ImGui::ColorEdit3("Buttons", (float *)&style.Colors[ImGuiCol_Button], ImGuiColorEditFlags_NoInputs); // changes the style directly (buttons)
-            ImGui::ColorEdit3("Buttons hovered", (float *)&style.Colors[ImGuiCol_ButtonHovered], ImGuiColorEditFlags_NoInputs);
-            ImGui::ColorEdit3("Buttons clicked", (float *)&style.Colors[ImGuiCol_ButtonActive], ImGuiColorEditFlags_NoInputs);
-            ImGui::ColorEdit3("Selected item", (float *)&style.Colors[ImGuiCol_Header], ImGuiColorEditFlags_NoInputs);
-            ImGui::ColorEdit3("Input fields", (float *)&style.Colors[ImGuiCol_FrameBg], ImGuiColorEditFlags_NoInputs);
-
-            ImGui::End();
-        }
-        ImGui::End();
-
-        // ********************** 3) COLOUR - END **********************
-
-        // ********************** 4) MQTT - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.015f), ImGuiCond_Always);
-        // Fixed size: if the content doesn't fit, a scrollbar appears instead of covering Deep Sleep
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.450f), ImGuiCond_Always);
-        ImGui::Begin("MQTT", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw();
-        ImGui::End();
-
-        // ********************** 4) MQTT - END **********************
-
-        // ********************** 5) LOGS RECEIVED - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.638f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.347f), ImGuiCond_Always);
-        ImGui::Begin("LOGS RECEIVED", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_history_received();
-        ImGui::End();
-
-        // ********************** 5) LOGS RECEIVED - END **********************
-
-        // ********************** 6) LOGS PUBLISHED - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.638f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.347f), ImGuiCond_Always);
-        ImGui::Begin("LOGS PUBLISHED", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_history_published();
-        ImGui::End();
-
-        // ********************** 6) LOGS PUBLISHED - END **********************
-
-        // ********************** 7) SUBSCRIBED TOPICS - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.253f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.373f), ImGuiCond_Always);
-        ImGui::Begin("SUBSCRIBED TOPICS", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_subscriptions();
-        ImGui::End();
-
-        // ********************** 7) SUBSCRIBED TOPICS - END **********************
-
-        // ********************** 8) TEMPERATURE OR CURRENT PLOT - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.400f), ImGuiCond_Always);
-        ImGui::Begin("Temperature/Current", NULL, ImGuiWindowFlags_NoMove);
-
-        // Two parameters in the same window, based on the user input
-
-        const char *options[] = {"Temperature", "Current"};
-        for (int i = 0; i < IM_ARRAYSIZE(options); i++)
-        {
-            // Skip first "SameLine()"
-            if (i > 0)
-                ImGui::SameLine();
-            ImGui::RadioButton(options[i], &chosen_option, i);
-        }
-
-        if (chosen_option == 0)
-        {
-            pred.draw_temp_table();
-        }
-        if (chosen_option == 1)
-        {
-            pred.draw_current_table();
-        }
-
-        ImGui::End();
-
-        // ********************** 8) TEMPERATURE OR CURRENT PLOT - END **********************
-
-        // ********************** 11) DEEP SLEEP - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.475f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.150f), ImGuiCond_Always);
-        ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_NoMove);
-        mqtt.draw_deepsleep_interval();
-        ImGui::End();
-
-        // ********************** 11) DEEP SLEEP - END **********************
-
-        // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - START **********************
-
-        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.430f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.555f), ImGuiCond_Always);
-        ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_NoMove);
-
-        pred.draw_config_table();
-        pred.save_program_data(); // autosave, writes the file only every few minutes
-
-        ImGui::End();
-
-        // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - END **********************
-
-        // ********************** 13) CALCULATOR - START **********************
-
-        // ImGui::SetNextWindowSize(ImVec2(600, 600));
-        // // Set the position of the window at the start of the app
-        // ImGui::SetNextWindowPos(ImVec2(30, 820), ImGuiCond_Once);
-        // ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
-        // ImGui::Begin("Calculator app", NULL, ImGuiWindowFlags_NoResize);
-        // calc.draw();
-        // ImGui::End();
-
-        // ********************** 13) CALCULATOR - END **********************
-
-        // ********************** 14) MACHINE STATE LOGS - START **********************
-
-        // small window with a button
-        ImGui::SetNextWindowPos(ImVec2(W * 0.131f, H * 0.130f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
-        ImGui::Begin("Machine logs", NULL, ImGuiWindowFlags_NoMove);
-
-        // the button opens or closes the window with the logs
-        if (ImGui::Button("STATE LOGS"))
-        {
-            logs_displayed = !logs_displayed;
-        }
-        ImGui::SetItemTooltip("Shows the history of the machine states");
-
-        ImGui::End();
-
-        // window with the logs, X in its corner also closes it (sets logs_displayed = false)
-        if (logs_displayed)
-        {
-            ImGui::SetNextWindowSize(ImVec2(W * 0.4f, H * 0.4f), ImGuiCond_FirstUseEver);
-            ImGui::Begin("State logs", &logs_displayed);
-
-            pred.display_machine_logs();
+            ImGui::Text("%s", set_pin_msg.c_str());
 
             ImGui::End();
         }
 
-        // ********************** 14) MACHINE STATE LOGS - END **********************
+        // ********************** PIN SET - END **********************
 
-        // Hand cursor over every clickable widget
-        if (ImGui::IsAnyItemHovered() && ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow)
-            ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        // ********************** ENTER PIN - START **********************
 
-        // ********************** USER CODE END **********************
+        if (pin_set)
+        {
+            if (!pin_accepted)
+            {
+
+                static char user_input_pin[11] = "";
+                static std::string wrong_pin_msg;
+
+                ImGui::InputText("Pin", user_input_pin, sizeof(user_input_pin),
+                                 ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
+                ImGui::SetItemTooltip("Type your access pin (min. 4 numbers, max. 10 numbers)");
+                if (ImGui::Button("Log in"))
+                {
+                    if (user_input_pin == acess_pin)
+                    {
+                        pin_accepted = true;
+                    }
+                    else
+                    {
+                        wrong_pin_msg = "Wrong pin!";
+                    }
+                    ImGui::Text("%s", wrong_pin_msg.c_str());
+                }
+            }
+            else
+            {
+                // ********************** ENTER PIN - END **********************
+
+                // ********************** 1) SYSTEM SHUTDOWN AND SAVE - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
+                ImGui::Begin("Shutdown, save", NULL, ImGuiWindowFlags_NoMove);
+
+                pow.poweroff();
+
+                if (ImGui::Button("Save"))
+                {
+                    pred.save_program_data(true);
+                }
+                ImGui::SetItemTooltip("Saves app data manually\nNote that machines in CALIBRATION or LEARNING phase will be returned to IDLE");
+
+                ImGui::End();
+
+                // ********************** 1) SYSTEM SHUTDOWN AND SAVE - END **********************
+
+                // ********************** 2) TIME - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.131f, H * 0.015f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
+                ImGui::Begin("Time/date/day", NULL, ImGuiWindowFlags_NoMove);
+                clk.draw();
+                ImGui::End();
+
+                // ********************** 2) TIME - END **********************
+
+                // ********************** 3) COLOUR - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.130f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
+                ImGui::Begin("Styles", NULL, ImGuiWindowFlags_NoMove);
+
+                if (ImGui::Button("EDIT"))
+                {
+                    style_edit_displayed = !style_edit_displayed;
+                }
+
+                if (style_edit_displayed)
+                {
+                    ImGui::SetNextWindowSize(ImVec2(W * 0.4f, H * 0.4f), ImGuiCond_FirstUseEver);
+                    ImGui::Begin("Edit style", &style_edit_displayed);
+
+                    /*
+                    Features:
+                    - reset colors
+                    - switch between dark and light mode
+                    - font size
+                    */
+
+                    bool mode_changed = ImGui::Checkbox("Light mode", &mode);
+                    ImGui::SetItemTooltip("Switch between the light and dark colours");
+
+                    ImGui::SeparatorText("Font");
+                    if (ImGui::SliderInt("Font size", &font_size, 13, 16))
+                    {
+                        style._NextFrameFontSizeBase = font_size;
+                    }
+
+                    ImGui::SeparatorText("Rounding");
+                    if (ImGui::Checkbox("Rounded corners", &rounded))
+                    {
+                        float rounding = rounded ? 12.0f : 0.0f;
+                        style.FrameRounding = rounding;
+                        style.GrabRounding = rounding;
+                        style.ScrollbarRounding = rounding;
+                        style.PopupRounding = rounding;
+                        style.ChildRounding = rounding;
+                        style.WindowRounding = rounding;
+                    }
+
+                    if (mode_changed || default_colors)
+                    {
+                        if (mode)
+                        {
+                            // LIGHT mode
+                            ImGui::StyleColorsLight();
+                            background_color = ImVec4(0.78f, 0.82f, 0.86f, 1.00f);
+                            style.Colors[ImGuiCol_WindowBg] = ImVec4(0.95f, 0.95f, 0.96f, 1.00f);
+                            style.Colors[ImGuiCol_TitleBg] = ImVec4(0.80f, 0.84f, 0.89f, 1.00f);
+                            style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.55f, 0.67f, 0.82f, 1.00f);
+                            style.Colors[ImGuiCol_Button] = ImVec4(0.40f, 0.60f, 0.85f, 0.50f);
+                            style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.40f, 0.60f, 0.85f, 0.80f);
+                            style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.25f, 0.45f, 0.75f, 1.00f);
+                            style.Colors[ImGuiCol_Header] = ImVec4(0.40f, 0.60f, 0.85f, 0.35f);
+                            style.Colors[ImGuiCol_FrameBg] = ImVec4(1.00f, 1.00f, 1.00f, 1.00f);
+                        }
+                        else
+                        {
+                            // DARK: default ImGui dark colours
+                            ImGui::StyleColorsDark();
+                            background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+                            style.Colors[ImGuiCol_WindowBg] = ImVec4(0.15f, 0.15f, 0.15f, 1.00f);
+                            style.Colors[ImGuiCol_TitleBg] = ImVec4(0.04f, 0.04f, 0.04f, 1.00f);
+                            style.Colors[ImGuiCol_TitleBgActive] = ImVec4(0.16f, 0.29f, 0.48f, 1.00f);
+                            style.Colors[ImGuiCol_Button] = ImVec4(0.26f, 0.59f, 0.98f, 0.40f);
+                            style.Colors[ImGuiCol_ButtonHovered] = ImVec4(0.26f, 0.59f, 0.98f, 1.00f);
+                            style.Colors[ImGuiCol_ButtonActive] = ImVec4(0.06f, 0.53f, 0.98f, 1.00f);
+                            style.Colors[ImGuiCol_Header] = ImVec4(0.26f, 0.59f, 0.98f, 0.31f);
+                            style.Colors[ImGuiCol_FrameBg] = ImVec4(0.10f, 0.10f, 0.10f, 1.00f);
+                        }
+                    }
+                    ImGui::SeparatorText("Custom colours:");
+
+                    default_colors = ImGui::Button("Default");
+                    ImGui::SetItemTooltip("Click to reset colors to default");
+
+                    ImGui::ColorEdit3("Background", (float *)&background_color, ImGuiColorEditFlags_NoInputs);             // Edit 3 floats representing a color
+                    ImGui::ColorEdit3("Windows", (float *)&style.Colors[ImGuiCol_WindowBg], ImGuiColorEditFlags_NoInputs); // changes the style directly (windows)
+                    ImGui::ColorEdit3("Titles", (float *)&style.Colors[ImGuiCol_TitleBg], ImGuiColorEditFlags_NoInputs);   // changes the style directly (titles)
+                    ImGui::ColorEdit3("Active title", (float *)&style.Colors[ImGuiCol_TitleBgActive], ImGuiColorEditFlags_NoInputs);
+                    ImGui::ColorEdit3("Buttons", (float *)&style.Colors[ImGuiCol_Button], ImGuiColorEditFlags_NoInputs); // changes the style directly (buttons)
+                    ImGui::ColorEdit3("Buttons hovered", (float *)&style.Colors[ImGuiCol_ButtonHovered], ImGuiColorEditFlags_NoInputs);
+                    ImGui::ColorEdit3("Buttons clicked", (float *)&style.Colors[ImGuiCol_ButtonActive], ImGuiColorEditFlags_NoInputs);
+                    ImGui::ColorEdit3("Selected item", (float *)&style.Colors[ImGuiCol_Header], ImGuiColorEditFlags_NoInputs);
+                    ImGui::ColorEdit3("Input fields", (float *)&style.Colors[ImGuiCol_FrameBg], ImGuiColorEditFlags_NoInputs);
+
+                    ImGui::End();
+                }
+                ImGui::End();
+
+                // ********************** 3) COLOUR - END **********************
+
+                // ********************** 4) MQTT - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.015f), ImGuiCond_Always);
+                // Fixed size: if the content doesn't fit, a scrollbar appears instead of covering Deep Sleep
+                ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.450f), ImGuiCond_Always);
+                ImGui::Begin("MQTT", NULL, ImGuiWindowFlags_NoMove);
+                mqtt.draw();
+                ImGui::End();
+
+                // ********************** 4) MQTT - END **********************
+
+                // ********************** 5) LOGS RECEIVED - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.638f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.347f), ImGuiCond_Always);
+                ImGui::Begin("LOGS RECEIVED", NULL, ImGuiWindowFlags_NoMove);
+                mqtt.draw_history_received();
+                ImGui::End();
+
+                // ********************** 5) LOGS RECEIVED - END **********************
+
+                // ********************** 6) LOGS PUBLISHED - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.638f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.347f), ImGuiCond_Always);
+                ImGui::Begin("LOGS PUBLISHED", NULL, ImGuiWindowFlags_NoMove);
+                mqtt.draw_history_published();
+                ImGui::End();
+
+                // ********************** 6) LOGS PUBLISHED - END **********************
+
+                // ********************** 7) SUBSCRIBED TOPICS - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.253f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.234f, H * 0.373f), ImGuiCond_Always);
+                ImGui::Begin("SUBSCRIBED TOPICS", NULL, ImGuiWindowFlags_NoMove);
+                mqtt.draw_subscriptions();
+                ImGui::End();
+
+                // ********************** 7) SUBSCRIBED TOPICS - END **********************
+
+                // ********************** 8) TEMPERATURE OR CURRENT PLOT - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.400f), ImGuiCond_Always);
+                ImGui::Begin("Temperature/Current", NULL, ImGuiWindowFlags_NoMove);
+
+                // Two parameters in the same window, based on the user input
+
+                const char *options[] = {"Temperature", "Current"};
+                for (int i = 0; i < IM_ARRAYSIZE(options); i++)
+                {
+                    // Skip first "SameLine()"
+                    if (i > 0)
+                        ImGui::SameLine();
+                    ImGui::RadioButton(options[i], &chosen_option, i);
+                }
+
+                if (chosen_option == 0)
+                {
+                    pred.draw_temp_table();
+                }
+                if (chosen_option == 1)
+                {
+                    pred.draw_current_table();
+                }
+
+                ImGui::End();
+
+                // ********************** 8) TEMPERATURE OR CURRENT PLOT - END **********************
+
+                // ********************** 11) DEEP SLEEP - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.252f, H * 0.475f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.263f, H * 0.150f), ImGuiCond_Always);
+                ImGui::Begin("Deep Sleep Intervals", NULL, ImGuiWindowFlags_NoMove);
+                mqtt.draw_deepsleep_interval();
+                ImGui::End();
+
+                // ********************** 11) DEEP SLEEP - END **********************
+
+                // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - START **********************
+
+                ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.430f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.555f), ImGuiCond_Always);
+                ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_NoMove);
+
+                pred.draw_config_table();
+                pred.save_program_data(); // autosave, writes the file only every few minutes
+
+                ImGui::End();
+
+                // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - END **********************
+
+                // ********************** 13) CALCULATOR - START **********************
+
+                // ImGui::SetNextWindowSize(ImVec2(600, 600));
+                // // Set the position of the window at the start of the app
+                // ImGui::SetNextWindowPos(ImVec2(30, 820), ImGuiCond_Once);
+                // ImGui::SetNextWindowCollapsed(true, ImGuiCond_Once);
+                // ImGui::Begin("Calculator app", NULL, ImGuiWindowFlags_NoResize);
+                // calc.draw();
+                // ImGui::End();
+
+                // ********************** 13) CALCULATOR - END **********************
+
+                // ********************** 14) MACHINE STATE LOGS - START **********************
+
+                // small window with a button
+                ImGui::SetNextWindowPos(ImVec2(W * 0.131f, H * 0.130f), ImGuiCond_Always);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.110f), ImGuiCond_Always);
+                ImGui::Begin("Machine logs", NULL, ImGuiWindowFlags_NoMove);
+
+                // the button opens or closes the window with the logs
+                if (ImGui::Button("STATE LOGS"))
+                {
+                    logs_displayed = !logs_displayed;
+                }
+                ImGui::SetItemTooltip("Shows the history of the machine states");
+
+                ImGui::End();
+
+                // window with the logs, X in its corner also closes it (sets logs_displayed = false)
+                if (logs_displayed)
+                {
+                    ImGui::SetNextWindowSize(ImVec2(W * 0.4f, H * 0.4f), ImGuiCond_FirstUseEver);
+                    ImGui::Begin("State logs", &logs_displayed);
+
+                    pred.display_machine_logs();
+
+                    ImGui::End();
+                }
+
+                // ********************** 14) MACHINE STATE LOGS - END **********************
+
+                // Hand cursor over every clickable widget
+                if (ImGui::IsAnyItemHovered() && ImGui::GetMouseCursor() == ImGuiMouseCursor_Arrow)
+                    ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+
+                // ********************** USER CODE END **********************
+            }
+        }
 
         // Rendering
         ImGui::Render();

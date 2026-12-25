@@ -41,6 +41,7 @@ add_executable(app
     src/app_data/program_data.cpp
     src/app_data/settings_profiles.cpp
     src/app_data/save_logs.cpp
+    include/additions/acess_pin.h
 )
 target_include_directories(app PRIVATE 
 
