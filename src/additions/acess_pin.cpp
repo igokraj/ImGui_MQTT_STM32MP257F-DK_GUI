@@ -6,6 +6,7 @@
 #include <fstream>
 #include "acess_pin.h"
 #include <functional>
+#include "machine.h"
 
 // window for setting a new pin
 void Pin::draw_set_pin_window()
@@ -27,14 +28,26 @@ void Pin::draw_set_pin_window()
             pin_accepted = true;
 
             save_pin();
+
+            // clear variables
+            number[0] = '\0';
+            set_pin_msg.clear();
         }
     }
     ImGui::Text("%s", set_pin_msg.c_str());
 }
 
-// window for logging with the saved pin
+// window for logging in with the saved pin
 void Pin::draw_login_window()
 {
+    // app was closed during the blocking -> block it again
+    if (app_should_be_blocked)
+    {
+        block_start_s = get_time_s();
+        ImGui::OpenPopup("Blocked...");
+        app_should_be_blocked = false;
+    }
+
     ImGui::InputText("Pin", user_input_pin, sizeof(user_input_pin),
                      ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
     ImGui::SetItemTooltip("Type your access pin (min. 4 numbers, max. 10 numbers)");
@@ -43,13 +56,33 @@ void Pin::draw_login_window()
         if (user_input_pin == acess_pin)
         {
             pin_accepted = true;
+
+            // clear variables
+            user_input_pin[0] = '\0';
+            wrong_pin_msg.clear();
+            wrong_tries_counter = 3;
         }
         else
         {
             wrong_pin_msg = "Wrong pin!";
+            wrong_tries_counter--;
+
+            // no tries left -> block the app
+            if (wrong_tries_counter <= 0)
+            {
+                create_block_file();
+                block_start_s = get_time_s();
+                ImGui::OpenPopup("Blocked...");
+            }
         }
     }
     ImGui::Text("%s", wrong_pin_msg.c_str());
+
+    // draw block popup every frame
+    draw_block_popup();
+
+    // chances left
+    ImGui::Text("Chances left: %s", std::to_string(wrong_tries_counter).c_str());
 }
 
 // save the access pin to a .json file
@@ -111,13 +144,31 @@ bool Pin::draw_change_pin()
             {
                 old_pin_confirmed = true;
                 old_pin_msg.clear();
+                wrong_tries_counter = 3;
             }
             else
             {
                 old_pin_msg = "Wrong pin!";
+
+                wrong_tries_counter--;
+
+                // no tries left -> block the app
+                if (wrong_tries_counter <= 0)
+                {
+                    create_block_file();
+                    block_start_s = get_time_s();
+                    ImGui::OpenPopup("Blocked...");
+                }
             }
         }
         ImGui::Text("%s", old_pin_msg.c_str());
+
+        // draw block popup every frame
+        draw_block_popup();
+
+        // chances left
+        ImGui::Text("Chances left: %s", std::to_string(wrong_tries_counter).c_str());
+
         return false;
     }
 
@@ -137,7 +188,7 @@ bool Pin::draw_change_pin()
             acess_pin = number;
             save_pin();
 
-            // clear the fields for the next change
+            // clear the fields
             number[0] = '\0';
             user_old_pin[0] = '\0';
             old_pin_confirmed = false;
@@ -147,4 +198,57 @@ bool Pin::draw_change_pin()
     }
     ImGui::Text("%s", set_pin_msg.c_str());
     return false;
+}
+
+void Pin::draw_block_popup()
+{
+    // block popup
+    if (ImGui::BeginPopupModal("Blocked...", nullptr,
+                               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
+    {
+        // minutes left (rounded up, so 4.5 min left -> "5 minutes")
+        double passed_min = (get_time_s() - block_start_s) / 60.0;
+        int min_left = app_blocked_min - (int)passed_min;
+
+        if (min_left < 2)
+        {
+            ImGui::Text("App is blocked for %d minute...", min_left);
+        }
+        else
+        {
+            ImGui::Text("App is blocked for %d minutes...", min_left);
+        }
+
+        // block time is over -> give 3 tries again
+        if (passed_min >= app_blocked_min)
+        {
+            wrong_tries_counter = 3;
+            wrong_pin_msg.clear();
+
+            remove_block_file();
+            ImGui::CloseCurrentPopup();
+        }
+
+        ImGui::EndPopup();
+    }
+}
+
+void Pin::create_block_file()
+{
+    std::filesystem::path path = acess_pin_dir / "block.txt";
+
+    std::ofstream block_file(path, std::ios::trunc);
+
+    if (block_file.is_open())
+    {
+        block_file << "App should be blocked";
+        block_file.close();
+    }
+}
+
+void Pin::remove_block_file()
+{
+    std::filesystem::path path = acess_pin_dir / "block.txt";
+
+    std::filesystem::remove(path);
 }

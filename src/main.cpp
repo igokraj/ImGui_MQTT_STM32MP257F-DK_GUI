@@ -187,7 +187,7 @@ int main(int, char **)
     // ---------- TEMPERATURE OR CURRENT PLOT ----------
     int chosen_option = 0; // 0 -> Temperature, 1 -> Current
 
-    // ---------- ACESS PIN ----------
+    // ---------- ACCESS PIN ----------
     bool pin_change_displayed = false;
 
     // ---------- OBJECTS ----------
@@ -285,7 +285,7 @@ int main(int, char **)
             {
                 pin_change_displayed = !pin_change_displayed;
             }
-            ImGui::SetItemTooltip("Click to change acess pin");
+            ImGui::SetItemTooltip("Click to change the access pin");
 
             if (pin_change_displayed)
             {
@@ -295,7 +295,7 @@ int main(int, char **)
                 if (pin.draw_change_pin())
                 {
                     // close the window
-                    pred.draw_info("Sucesfully changed pin");
+                    pred.draw_info("Successfully changed pin");
                     pin_change_displayed = false;
                 }
 
