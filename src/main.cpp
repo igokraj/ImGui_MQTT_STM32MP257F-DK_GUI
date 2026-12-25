@@ -175,7 +175,7 @@ int main(int, char **)
     ImVec4 background_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
     bool mode = false;                 // false -> dark mode, true -> light mode
     bool default_colors = false;       // "Default" button was clicked
-    float font_size = 13.0f;
+    int font_size = 13;
     bool rounded = false;              // "Rounded corners" checkbox
 
     // ---------- MACHINE STATE LOGS ----------
@@ -288,7 +288,7 @@ int main(int, char **)
            ImGui::SetItemTooltip("Switch between the light and dark colours");
 
            ImGui::SeparatorText("Font");
-           if (ImGui::SliderFloat("Font size", &font_size, 13.0f, 16.0f))
+           if (ImGui::SliderInt("Font size", &font_size, 13, 16))
            {
                style._NextFrameFontSizeBase = font_size;
            }
@@ -402,7 +402,7 @@ int main(int, char **)
         // ********************** 8) TEMPERATURE OR CURRENT PLOT - START **********************
 
         ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.015f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.313f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.400f), ImGuiCond_Always);
         ImGui::Begin("Temperature/Current", NULL, ImGuiWindowFlags_NoMove);
 
         // Two parameters in the same window, based on the user input
@@ -441,8 +441,8 @@ int main(int, char **)
 
         // ********************** 12) VIBRATION PREDICTION CONFIG AND PLOT - START **********************
 
-        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.343f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.642f), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(W * 0.524f, H * 0.430f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(W * 0.465f, H * 0.555f), ImGuiCond_Always);
         ImGui::Begin("Vibration prediction", NULL, ImGuiWindowFlags_NoMove);
 
         pred.draw_config_table();

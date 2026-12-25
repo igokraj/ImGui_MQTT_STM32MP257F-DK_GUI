@@ -19,7 +19,7 @@ void Predict::draw_prediction_plot(Machine &mach)
         res.plot_fitted = true;
     }
 
-    if (ImPlot::BeginPlot("Prediction"))
+    if (ImPlot::BeginPlot("Prediction", ImVec2(-1, 500)))
     {
 
         // draw threshold lines (alarm and warning)
