@@ -5,6 +5,7 @@
 #include "nlohmann/json.hpp"
 #include <fstream>
 #include "acess_pin.h"
+#include <functional>
 
 // window for setting a new pin
 void Pin::draw_set_pin_window()
@@ -55,6 +56,11 @@ void Pin::draw_login_window()
 void Pin::save_pin()
 {
     nlohmann::ordered_json json;
+
+    // TO DO
+    // !!!!!!!
+    // SHA-256
+
     json["pin"] = acess_pin;
 
     std::filesystem::path path = acess_pin_dir / "access_pin.json";
@@ -88,4 +94,29 @@ void Pin::load_pin()
         acess_pin = j["pin"].get<std::string>();
         pin_set = true;
     }
+}
+
+bool Pin::draw_change_pin()
+{
+    ImGui::InputText("New pin", number, sizeof(number),
+                     ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
+    ImGui::SetItemTooltip("Type your new access pin (min. 4 numbers, max. 10 numbers)");
+    ImGui::SameLine();
+    if (ImGui::Button("Set"))
+    {
+        if (strlen(number) < 4)
+        {
+            set_pin_msg = "Minimum pin length is 4...";
+        }
+        else
+        {
+            acess_pin = number;
+            save_pin();
+            number[0] = '\0'; // empty the field
+            set_pin_msg.clear();
+            return true;
+        }
+    }
+    ImGui::Text("%s", set_pin_msg.c_str());
+    return false;
 }

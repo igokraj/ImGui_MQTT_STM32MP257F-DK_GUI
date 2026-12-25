@@ -25,6 +25,9 @@ public:
     // window for logging with the saved pin
     void draw_login_window();
 
+    // change pin and load it into .json file
+    bool draw_change_pin();
+
     // getters
     bool is_set() const
     {
@@ -41,6 +44,7 @@ private:
     void save_pin();
     // load the access pin from a .json file
     void load_pin();
+    
 
     // folder next to the program file (/proc/self/exe = link to the running program)
     std::filesystem::path acess_pin_dir =

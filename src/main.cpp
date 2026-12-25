@@ -187,6 +187,9 @@ int main(int, char **)
     // ---------- TEMPERATURE OR CURRENT PLOT ----------
     int chosen_option = 0; // 0 -> Temperature, 1 -> Current
 
+    // ---------- ACESS PIN ----------
+    bool pin_change_displayed = false;
+
     // ---------- OBJECTS ----------
     Calculator calc;
     Clock clk;
@@ -264,7 +267,7 @@ int main(int, char **)
         {
             // ********************** ACCESS PIN - END **********************
 
-            // ********************** 1) SYSTEM SHUTDOWN AND SAVE - START **********************
+            // ********************** 1) SYSTEM SHUTDOWN, SAVE, CHANGE PIN - START **********************
 
             ImGui::SetNextWindowPos(ImVec2(W * 0.009f, H * 0.015f), ImGuiCond_Always);
             ImGui::SetNextWindowSize(ImVec2(W * 0.112f, H * 0.105f), ImGuiCond_Always);
@@ -278,9 +281,30 @@ int main(int, char **)
             }
             ImGui::SetItemTooltip("Saves app data manually\nNote that machines in CALIBRATION or LEARNING phase will be returned to IDLE");
 
+            if (ImGui::Button("Change Pin"))
+            {
+                pin_change_displayed = !pin_change_displayed;
+            }
+            ImGui::SetItemTooltip("Click to change acess pin");
+
+            if (pin_change_displayed)
+            {
+                ImGui::SetNextWindowSize(ImVec2(W * 0.3f, H * 0.3f), ImGuiCond_Appearing);
+                ImGui::Begin("Change pin", &pin_change_displayed);
+
+                if (pin.draw_change_pin())
+                {
+                    // close the window
+                    pred.draw_info("Sucesfully changed pin");
+                    pin_change_displayed = false;
+                }
+
+                ImGui::End();
+            } 
+
             ImGui::End();
 
-            // ********************** 1) SYSTEM SHUTDOWN AND SAVE - END **********************
+            // ********************** 1) SYSTEM SHUTDOWN, SAVE, CHANGE PIN - END **********************
 
             // ********************** 2) TIME - START **********************
 
