@@ -61,4 +61,9 @@ private:
     // log in window
     char user_input_pin[11] = "";
     std::string wrong_pin_msg;
+
+    // change pin window
+    char user_old_pin[11] = "";
+    std::string old_pin_msg;
+    bool old_pin_confirmed = false;
 };

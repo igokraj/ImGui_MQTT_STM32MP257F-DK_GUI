@@ -98,6 +98,30 @@ void Pin::load_pin()
 
 bool Pin::draw_change_pin()
 {
+    // step 1 - confirm the old pin
+    if (!old_pin_confirmed)
+    {
+        ImGui::InputText("Enter old pin", user_old_pin, sizeof(user_old_pin),
+                         ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
+        ImGui::SetItemTooltip("Type your old access pin");
+        ImGui::SameLine();
+        if (ImGui::Button("Confirm"))
+        {
+            if (user_old_pin == acess_pin)
+            {
+                old_pin_confirmed = true;
+                old_pin_msg.clear();
+            }
+            else
+            {
+                old_pin_msg = "Wrong pin!";
+            }
+        }
+        ImGui::Text("%s", old_pin_msg.c_str());
+        return false;
+    }
+
+    // step 2 - set the new pin
     ImGui::InputText("New pin", number, sizeof(number),
                      ImGuiInputTextFlags_CharsDecimal | ImGuiInputTextFlags_Password);
     ImGui::SetItemTooltip("Type your new access pin (min. 4 numbers, max. 10 numbers)");
@@ -112,7 +136,11 @@ bool Pin::draw_change_pin()
         {
             acess_pin = number;
             save_pin();
-            number[0] = '\0'; // empty the field
+
+            // clear the fields for the next change
+            number[0] = '\0';
+            user_old_pin[0] = '\0';
+            old_pin_confirmed = false;
             set_pin_msg.clear();
             return true;
         }

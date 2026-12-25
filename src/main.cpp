@@ -289,7 +289,7 @@ int main(int, char **)
 
             if (pin_change_displayed)
             {
-                ImGui::SetNextWindowSize(ImVec2(W * 0.3f, H * 0.3f), ImGuiCond_Appearing);
+                ImGui::SetNextWindowSize(ImVec2(W * 0.35f, H * 0.35f), ImGuiCond_Appearing);
                 ImGui::Begin("Change pin", &pin_change_displayed);
 
                 if (pin.draw_change_pin())
